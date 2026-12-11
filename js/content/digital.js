@@ -1,0 +1,132 @@
+// Basic Digital Literacy (Basic 4-6) and Digital Technologies (JSS - SSS).
+import { rnd, pick, near } from './helpers.js';
+
+export default {
+  id: 'digital', name: 'Digital Technologies', icon: '💻', color: '#0f9fb5',
+  note: 'Basic Digital Literacy (Basic 4–6) and Digital Technologies (JSS–SSS).',
+  topics: [
+    {
+      id: 'parts', title: 'Parts of a Computer', icon: '🖥️', grades: [4, 9],
+      learn: 'Input devices send data into the computer (keyboard, mouse, scanner, microphone). Output devices show or give out results (monitor, printer, speaker). The CPU (Central Processing Unit) is the “brain” that processes data.',
+      q: [
+        ['Which of these is an input device?', ['Keyboard', 'Monitor', 'Printer', 'Speaker'], ''],
+        ['Which of these is an output device?', ['Printer', 'Mouse', 'Scanner', 'Microphone'], ''],
+        ['Which part is called the “brain” of the computer?', ['CPU', 'Monitor', 'Mouse', 'Keyboard'], 'CPU means Central Processing Unit.'],
+        ['What does CPU stand for?', ['Central Processing Unit', 'Computer Personal Unit', 'Central Printing Unit', 'Control Program Unit'], ''],
+        ['Which device is used to point and click?', ['Mouse', 'Speaker', 'Printer', 'Scanner'], ''],
+        ['Which device is used to copy a printed picture into the computer?', ['Scanner', 'Speaker', 'Monitor', 'Projector'], ''],
+        ['The screen that shows information is called the…', ['Monitor', 'Keyboard', 'CPU', 'Modem'], ''],
+        ['A UPS is used to…', ['supply power for a short time when electricity goes off', 'print documents', 'type letters', 'browse the internet'], 'UPS means Uninterruptible Power Supply.'],
+        ['The physical parts of a computer that you can touch are called…', ['Hardware', 'Software', 'Data', 'Programs'], ''],
+        ['RAM is a type of…', ['memory', 'printer', 'input device', 'software'], 'RAM means Random Access Memory. It loses its contents when power goes off.'],
+      ],
+      groups: { 'Input devices': ['Keyboard', 'Mouse', 'Scanner', 'Microphone', 'Webcam', 'Joystick'], 'Output devices': ['Monitor', 'Printer', 'Speaker', 'Projector', 'Headphones', 'Plotter'], 'Storage devices': ['Hard disk', 'Flash drive', 'Memory card', 'SSD', 'DVD'] },
+      words: [['MOUSE', 'Device for pointing and clicking'], ['MONITOR', 'The computer screen'], ['KEYBOARD', 'Used for typing'], ['PRINTER', 'Puts documents on paper'], ['HARDWARE', 'Computer parts you can touch']],
+    },
+    {
+      id: 'software', title: 'Software & Applications', icon: '📱', grades: [5, 12],
+      learn: 'Software is the set of programs that tell the computer what to do. System software (like Windows, Linux, macOS, Android) runs the computer. Application software does specific jobs (word processing, spreadsheets, games, web browsers).',
+      q: [
+        ['Programs that tell a computer what to do are called…', ['Software', 'Hardware', 'Firmware cables', 'Peripherals'], ''],
+        ['Which of these is an operating system?', ['Windows', 'Microsoft Word', 'Google Chrome', 'Excel'], ''],
+        ['Microsoft Word is an example of a…', ['Word processor', 'Spreadsheet', 'Operating system', 'Browser'], ''],
+        ['Which software is best for calculating results in rows and columns?', ['Spreadsheet (e.g. Excel)', 'Word processor', 'Paint', 'Media player'], ''],
+        ['PowerPoint is used to make…', ['presentations (slides)', 'spreadsheets', 'databases', 'operating systems'], ''],
+        ['Android is an operating system mainly used on…', ['smartphones and tablets', 'printers', 'calculators only', 'televisions only'], ''],
+        ['Which of these is a web browser?', ['Google Chrome', 'Microsoft Excel', 'Windows', 'Adobe Photoshop'], ''],
+        ['Software that harms a computer, like a virus, is called…', ['Malware', 'Freeware', 'Firmware', 'Shareware'], ''],
+        ['A program that protects a computer from viruses is an…', ['Antivirus', 'Operating system', 'Spreadsheet', 'Browser'], ''],
+      ],
+      groups: { 'System software': ['Windows', 'Linux', 'macOS', 'Android', 'iOS'], 'Application software': ['Microsoft Word', 'Excel', 'PowerPoint', 'Google Chrome', 'WhatsApp', 'CorelDRAW'] },
+      pairs: [['Word processor', 'Typing documents'], ['Spreadsheet', 'Calculations in cells'], ['Presentation', 'Slide shows'], ['Browser', 'Viewing websites'], ['Operating system', 'Runs the computer'], ['Antivirus', 'Protects from malware']],
+    },
+    {
+      id: 'shortcuts', title: 'Keyboard Shortcuts', icon: '⌨️', grades: [5, 12],
+      learn: 'On Windows: Ctrl + C copies, Ctrl + X cuts, Ctrl + V pastes, Ctrl + Z undoes, Ctrl + S saves, Ctrl + P prints, Ctrl + A selects all and Ctrl + B makes text bold.',
+      q: [
+        ['Which shortcut copies selected text?', ['Ctrl + C', 'Ctrl + V', 'Ctrl + X', 'Ctrl + P'], ''],
+        ['Which shortcut pastes text?', ['Ctrl + V', 'Ctrl + C', 'Ctrl + S', 'Ctrl + Z'], ''],
+        ['Which shortcut undoes your last action?', ['Ctrl + Z', 'Ctrl + Y', 'Ctrl + U', 'Ctrl + A'], ''],
+        ['Which shortcut saves a document?', ['Ctrl + S', 'Ctrl + P', 'Ctrl + N', 'Ctrl + O'], ''],
+        ['Which shortcut prints a document?', ['Ctrl + P', 'Ctrl + S', 'Ctrl + I', 'Ctrl + T'], ''],
+        ['Ctrl + A is used to…', ['select all', 'add a page', 'align text', 'attach a file'], ''],
+        ['Ctrl + B makes text…', ['bold', 'blue', 'bigger', 'blink'], ''],
+        ['Ctrl + I makes text…', ['italic', 'invisible', 'indented', 'inverted'], ''],
+        ['Which key is pressed with a letter to type a capital letter?', ['Shift', 'Tab', 'Esc', 'Enter'], ''],
+        ['Which key deletes the character to the left of the cursor?', ['Backspace', 'Delete', 'Esc', 'Home'], ''],
+      ],
+      pairs: [['Ctrl + C', 'Copy'], ['Ctrl + V', 'Paste'], ['Ctrl + X', 'Cut'], ['Ctrl + Z', 'Undo'], ['Ctrl + S', 'Save'], ['Ctrl + P', 'Print'], ['Ctrl + A', 'Select all'], ['Ctrl + B', 'Bold']],
+    },
+    {
+      id: 'data', title: 'Data, Bits & Storage', icon: '💾', grades: [6, 12],
+      learn: 'Computers store everything as binary digits (bits): 0 and 1. 8 bits = 1 byte. In computer studies, 1 kilobyte (KB) = 1,024 bytes, 1 MB = 1,024 KB, 1 GB = 1,024 MB, 1 TB = 1,024 GB.',
+      gen() {
+        const t = rnd(0, 2);
+        if (t === 0) { const k = rnd(2, 16); return { q: `How many bits are in ${k} bytes?`, a: k * 8, w: near(k * 8, { min: 1, extra: [k * 10, k * 4, k + 8] }), e: `1 byte = 8 bits, so ${k} × 8 = ${k * 8} bits.` }; }
+        if (t === 1) { const k = pick([2, 3, 4, 5, 8]); return { q: `How many kilobytes are in ${k} megabytes?`, a: k * 1024, w: [k * 100, k * 512, k * 8], e: `1 MB = 1,024 KB, so ${k} × 1,024 = ${(k * 1024).toLocaleString('en-NG')} KB.` }; }
+        const k = rnd(2, 20) * 8; return { q: `How many bytes are in ${k} bits?`, a: k / 8, w: near(k / 8, { min: 1, extra: [k * 8, k / 2, k / 4].filter((x) => Number.isInteger(x)) }), e: `${k} ÷ 8 = ${k / 8} bytes.` };
+      },
+      q: [
+        ['The two digits used in binary are…', ['0 and 1', '1 and 2', '0 and 9', '1 and 10'], ''],
+        ['How many bits make one byte?', ['8', '4', '10', '16'], ''],
+        ['Which is the largest unit?', ['Terabyte (TB)', 'Gigabyte (GB)', 'Megabyte (MB)', 'Kilobyte (KB)'], ''],
+        ['Which is the smallest unit of data?', ['Bit', 'Byte', 'Kilobyte', 'Nibble'], ''],
+        ['Which of these can store data even when the computer is switched off?', ['Hard disk', 'RAM', 'Cache only', 'The monitor'], ''],
+        ['Arrange from smallest to largest:', ['KB, MB, GB, TB', 'GB, MB, KB, TB', 'TB, GB, MB, KB', 'MB, KB, TB, GB'], ''],
+      ],
+      pairs: [['8 bits', '1 byte'], ['1,024 bytes', '1 KB'], ['1,024 KB', '1 MB'], ['1,024 MB', '1 GB'], ['1,024 GB', '1 TB'], ['Bit', '0 or 1']],
+    },
+    {
+      id: 'internet', title: 'Internet & Online Safety', icon: '🌐', grades: [4, 12],
+      learn: 'The internet links computers around the world. Stay safe: use strong passwords, never share personal details with strangers, do not open links from unknown senders, and tell a trusted adult if something online upsets you.',
+      q: [
+        ['Which of these is the safest password?', ['M@ngo!Tree2026', '123456', 'password', 'your first name'], 'Strong passwords mix capital and small letters, numbers and symbols.'],
+        ['A stranger online asks for your home address. You should…', ['refuse and tell a trusted adult', 'send it quickly', 'send your school name too', 'send a photo of your house'], ''],
+        ['A fake message that tries to trick you into giving passwords or bank details is called…', ['Phishing', 'Fishing for fun', 'Browsing', 'Streaming'], ''],
+        ['Google Search is a…', ['search engine', 'web browser', 'operating system', 'spreadsheet'], ''],
+        ['Who invented the World Wide Web?', ['Tim Berners-Lee', 'Bill Gates', 'Charles Babbage', 'Mark Zuckerberg'], 'He invented it in 1989.'],
+        ['What does “www” stand for?', ['World Wide Web', 'World Web Wide', 'Wide World Web', 'Web World Wide'], ''],
+        ['Which symbol is always found in an email address?', ['@', '#', '&', '%'], ''],
+        ['Bullying someone using phones or the internet is called…', ['Cyberbullying', 'Networking', 'Blogging', 'Coding'], ''],
+        ['A website address that begins with “https” means the connection is…', ['encrypted (more secure)', 'always free', 'always fake', 'slower'], ''],
+        ['If you receive a message saying “You have won ₦1 million, send your PIN”, you should…', ['ignore it and tell an adult – it is a scam', 'send your PIN', 'forward it to friends', 'reply with your bank details'], ''],
+      ],
+      groups: { 'Safe online habits': ['Use strong passwords', 'Tell an adult about bullying', 'Log out on shared computers', 'Keep personal details private'], 'Unsafe online habits': ['Sharing your password', 'Meeting online strangers alone', 'Clicking unknown links', 'Posting your home address'] },
+      words: [['EMAIL', 'Electronic mail'], ['PASSWORD', 'Secret word that protects your account'], ['VIRUS', 'Harmful program that spreads'], ['BROWSER', 'Program for viewing websites'], ['ONLINE', 'Connected to the internet']],
+    },
+    {
+      id: 'coding', title: 'Algorithms & Coding', icon: '🧑‍💻', grades: [6, 12],
+      learn: 'An algorithm is a step-by-step set of instructions to solve a problem. A flowchart shows an algorithm with symbols: oval = start/stop, rectangle = process, diamond = decision, parallelogram = input/output.',
+      q: [
+        ['A step-by-step set of instructions to solve a problem is called…', ['An algorithm', 'A virus', 'A browser', 'A database'], ''],
+        ['In a flowchart, which shape shows a decision (yes/no question)?', ['Diamond', 'Oval', 'Rectangle', 'Parallelogram'], ''],
+        ['In a flowchart, which shape shows Start or Stop?', ['Oval', 'Diamond', 'Rectangle', 'Circle with an arrow'], ''],
+        ['In a flowchart, which shape shows input or output?', ['Parallelogram', 'Diamond', 'Oval', 'Triangle'], ''],
+        ['In a flowchart, a rectangle shows a…', ['process (an action)', 'decision', 'start', 'connector'], ''],
+        ['An error in a computer program is called a…', ['Bug', 'Byte', 'Bit', 'Boot'], ''],
+        ['Finding and fixing errors in a program is called…', ['Debugging', 'Booting', 'Formatting', 'Scanning'], ''],
+        ['Repeating a set of instructions in a program is called a…', ['Loop', 'Bug', 'Variable', 'Comment'], ''],
+        ['A named storage location for data in a program is a…', ['Variable', 'Loop', 'Function key', 'Pixel'], ''],
+        ['Which of these is a programming language?', ['Python', 'Excel', 'Windows', 'Chrome'], ''],
+        ['Scratch is a block-based programming language designed for…', ['beginners and young learners', 'printing only', 'banking only', 'video editing only'], ''],
+      ],
+      pairs: [['Oval', 'Start / Stop'], ['Rectangle', 'Process'], ['Diamond', 'Decision'], ['Parallelogram', 'Input / Output'], ['Bug', 'Error in a program'], ['Loop', 'Repeat instructions']],
+      words: [['CODE', 'Instructions written for a computer'], ['LOOP', 'Repeats instructions'], ['BUG', 'An error in a program'], ['PYTHON', 'A popular programming language'], ['ALGORITHM', 'Step-by-step instructions']],
+    },
+    {
+      id: 'history', title: 'History of Computers', icon: '🧮', grades: [7, 12],
+      learn: 'The abacus was an early counting tool. Charles Babbage is called the father of the computer. Generations: 1st – vacuum tubes, 2nd – transistors, 3rd – integrated circuits, 4th – microprocessors, 5th – artificial intelligence.',
+      q: [
+        ['Who is known as the father of the computer?', ['Charles Babbage', 'Blaise Pascal', 'Tim Berners-Lee', 'Bill Gates'], ''],
+        ['First-generation computers used…', ['vacuum tubes', 'transistors', 'microprocessors', 'integrated circuits'], ''],
+        ['Second-generation computers used…', ['transistors', 'vacuum tubes', 'artificial intelligence', 'microprocessors'], ''],
+        ['Third-generation computers used…', ['integrated circuits', 'vacuum tubes', 'transistors only', 'abacus beads'], ''],
+        ['Fourth-generation computers are based on…', ['microprocessors', 'vacuum tubes', 'gears', 'punched cards only'], ''],
+        ['Fifth-generation computers focus on…', ['artificial intelligence', 'vacuum tubes', 'mechanical gears', 'transistors'], ''],
+        ['Which is one of the earliest counting devices?', ['Abacus', 'Laptop', 'Calculator app', 'Smartphone'], ''],
+        ['Ada Lovelace is often called the first…', ['computer programmer', 'computer seller', 'internet user', 'game designer'], ''],
+      ],
+      pairs: [['1st generation', 'Vacuum tubes'], ['2nd generation', 'Transistors'], ['3rd generation', 'Integrated circuits'], ['4th generation', 'Microprocessors'], ['5th generation', 'Artificial intelligence'], ['Charles Babbage', 'Father of the computer']],
+    },
+  ],
+};

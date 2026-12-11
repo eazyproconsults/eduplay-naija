@@ -1,0 +1,539 @@
+// EduPlay Naija - main app: screens, adventure map, results, shop and parent dashboard.
+import { h, toast, modal, confirmBox, fmtTime, sleep, shuffle } from './util.js';
+import { sfx, setSound } from './audio.js';
+import { confetti } from './fx.js';
+import * as store from './store.js';
+import { CLASSES, STAGES, AVATARS, BADGES, classInfo } from './store.js';
+import { SUBJECTS, subjectById } from './content/index.js';
+import { topicsFor, subjectCovers, hasQuestions, hasPairs, hasGroups, hasWords, buildQuestions, pairsFor, groupsFor, wordsFor } from './engine.js';
+import battle from './games/battle.js';
+import balloon from './games/balloon.js';
+import memory from './games/memory.js';
+import sort from './games/sort.js';
+import words from './games/words.js';
+import lightning from './games/lightning.js';
+import exam, { examInfo } from './games/exam.js';
+
+const GAMES = { battle, balloon, lightning, memory, sort, words, exam };
+const app = document.getElementById('app');
+let cleanups = [];
+const runCleanups = () => { cleanups.forEach((f) => { try { f(); } catch { /* ignore */ } }); cleanups = []; };
+
+setSound(store.getState().settings.sound);
+
+// ---------------- routing ----------------
+const go = (path) => { if (location.hash !== '#' + path) location.hash = path; else route(); };
+window.addEventListener('hashchange', route);
+document.addEventListener('click', (e) => { if (e.target.closest('button')) sfx.click(); }, true);
+
+function route() {
+  runCleanups();
+  window.scrollTo(0, 0);
+  const parts = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean).map(decodeURIComponent);
+  const p = store.active();
+  const [r, a, b, c] = parts;
+  if (r === 'parent') return parentScreen();
+  if (!p || !r) return profilesScreen();
+  if (r === 'home') return homeScreen(p);
+  if (r === 'subject') return subjectScreen(p, a);
+  if (r === 'topic') return topicScreen(p, a, b);
+  if (r === 'play') return playScreen(p, a, b, c);
+  if (r === 'shop') return shopScreen(p);
+  if (r === 'badges') return badgesScreen(p);
+  return homeScreen(p);
+}
+
+function screen(...kids) { app.innerHTML = ''; app.append(...kids); }
+
+function topbar(title, back, extra = []) {
+  return h('header.topbar',
+    back ? h('button.back', { onclick: () => go(back), 'aria-label': 'Back' }, '◀') : null,
+    h('h1', title), ...extra);
+}
+
+const coinsChip = (p) => h('span.chip', '🪙 ' + p.coins);
+
+// ---------------- profiles ----------------
+function profilesScreen() {
+  const list = store.profiles();
+  screen(
+    h('div.hero-banner',
+      h('span.floaty', { style: { left: '6%', top: '20%' } }, '📐'),
+      h('span.floaty', { style: { right: '8%', top: '15%', animationDelay: '-1s' } }, '🔬'),
+      h('span.floaty', { style: { left: '14%', bottom: '12%', animationDelay: '-2s' } }, '📖'),
+      h('span.floaty', { style: { right: '15%', bottom: '10%', animationDelay: '-.5s' } }, '🌍'),
+      h('div', { style: { fontSize: '54px' } }, '🎮'),
+      h('h1', 'EduPlay Naija'),
+      h('p', 'Learn, play and win! Basic 1–6 · JSS 1–3 · SSS 1–3')),
+    h('div.page',
+      h('div.section-title', list.length ? "Who's playing?" : 'Welcome! Add your first player to begin.'),
+      h('div.grid',
+        list.map((pr) => h('button.profile-card', { onclick: () => { store.setActive(pr.id); go('/home'); } },
+          h('span.av', pr.avatar), h('div.nm', pr.name), h('div.cl', `${classInfo(pr.grade).label} · Lv ${store.levelFromXp(pr.xp)}`))),
+        h('button.profile-card', { onclick: () => profileForm() }, h('span.av', '➕'), h('div.nm', 'Add player'), h('div.cl', 'For each child'))),
+      h('div.center', { style: { marginTop: '28px' } },
+        h('button.btn.secondary', { onclick: () => go('/parent') }, '👨‍👩‍👧 Parents’ corner')),
+      h('p.center.muted', { style: { fontSize: '13px', marginTop: '20px' } }, 'Works offline. Progress is saved on this device only.')),
+  );
+}
+
+function classPicker(selected, onPick) {
+  const wrap = h('div');
+  const draw = () => {
+    wrap.innerHTML = '';
+    for (const stage of Object.keys(STAGES)) {
+      wrap.append(h('div.class-group', STAGES[stage]),
+        h('div.class-pick', CLASSES.filter((c) => c.stage === stage).map((c) =>
+          h(`button${c.n === selected ? '.sel' : ''}`, { type: 'button', onclick: () => { selected = c.n; onPick(c.n); draw(); } }, c.label))));
+    }
+  };
+  draw();
+  return wrap;
+}
+
+function profileForm(existing) {
+  let avatar = existing ? existing.avatar : AVATARS[0].a;
+  let grade = existing ? existing.grade : 1;
+  const name = h('input', { placeholder: 'e.g. Chiamaka', maxLength: 16, value: existing ? existing.name : '' });
+  const avWrap = h('div.avatar-pick');
+  const drawAv = () => {
+    avWrap.innerHTML = '';
+    AVATARS.filter((x) => x.price === 0 || (existing && existing.owned.includes(x.a))).forEach((x) =>
+      avWrap.append(h(`button${x.a === avatar ? '.sel' : ''}`, { type: 'button', onclick: () => { avatar = x.a; drawAv(); } }, x.a)));
+  };
+  drawAv();
+  const m = modal([
+    h('h2', existing ? 'Edit player' : 'New player'),
+    h('label', 'Name'), name,
+    h('label', 'Choose a character'), avWrap,
+    h('label', 'Class'), classPicker(grade, (g) => { grade = g; }),
+    h('div.row', { style: { marginTop: '18px', justifyContent: 'flex-end' } },
+      h('button.btn.secondary.small', { onclick: () => m.close() }, 'Cancel'),
+      h('button.btn.small', {
+        onclick: () => {
+          const nm = name.value.trim();
+          if (!nm) { name.focus(); toast('Please type a name'); return; }
+          if (existing) store.updateProfile(existing.id, { name: nm, avatar, grade });
+          else store.createProfile({ name: nm, avatar, grade });
+          m.close();
+          existing ? route() : go('/home');
+        },
+      }, existing ? 'Save' : "Let's play! 🚀")),
+  ]);
+  setTimeout(() => name.focus(), 50);
+}
+
+// ---------------- home ----------------
+function subjectProgress(p, s) {
+  const ts = topicsFor(s, p.grade);
+  const got = ts.reduce((a, t) => a + store.getStars(p, store.starKey(s.id, t.id, p.grade)), 0);
+  return { got, max: ts.length * 3 };
+}
+
+function homeScreen(p) {
+  const lvl = store.levelFromXp(p.xp);
+  const lo = store.xpForLevel(lvl); const hi = store.xpForLevel(lvl + 1);
+  const subs = SUBJECTS.filter((s) => subjectCovers(s, p.grade));
+  const dailyDone = !!p.daily && p.daily.date === todayStr();
+
+  screen(
+    topbar('EduPlay Naija', null, [
+      h('span.chip', '🔥 ' + (p.streak.count || 0)), coinsChip(p),
+      h('button.icon-btn', { onclick: () => go('/'), 'aria-label': 'Switch player' }, '👥')]),
+    h('div.page',
+      h('div.card.player-strip',
+        h('div.av', p.avatar),
+        h('div', { style: { flex: 1 } },
+          h('div', h('b', { style: { fontSize: '20px' } }, p.name), ' ', h('span.lvl', `Level ${lvl}`)),
+          h('div.xpbar', h('i', { style: { width: Math.round(((p.xp - lo) / (hi - lo)) * 100) + '%' } })),
+          h('div.muted', { style: { fontSize: '13px', marginTop: '4px' } }, `${p.xp - lo} / ${hi - lo} XP to level ${lvl + 1} · ⭐ ${store.totalStars(p)} stars`)),
+        h('button.btn.secondary.small', { onclick: () => changeClass(p) }, classInfo(p.grade).label + ' ▾')),
+      h('div', { style: { marginTop: '16px' } },
+        h(`button.daily${dailyDone ? '.done' : ''}`, { onclick: () => (dailyDone ? toast('Come back tomorrow for a new challenge!') : go('/play/battle/daily/all')) },
+          h('span.ico', dailyDone ? '✅' : '🎁'),
+          h('div', h('b', { style: { fontSize: '18px' } }, dailyDone ? 'Daily challenge complete!' : 'Daily Challenge'),
+            h('div', { style: { opacity: '.9', fontSize: '14px' } }, dailyDone ? 'Great job. A new one unlocks tomorrow.' : 'Beat the mixed-subject boss for +30 bonus coins')))),
+      h('div.section-title', `📚 Subjects for ${classInfo(p.grade).label}`),
+      h('div.grid', subs.map((s) => {
+        const pr = subjectProgress(p, s);
+        return h('button.tile', { style: { background: s.color }, onclick: () => go('/subject/' + s.id) },
+          h('div.ico', s.icon),
+          h('div', h('div.name', s.name), h('div.sub', `⭐ ${pr.got}/${pr.max}`), h('div.bar', h('i', { style: { width: (pr.max ? (pr.got / pr.max) * 100 : 0) + '%' } }))));
+      })),
+      h('div.section-title', '🏆 More'),
+      h('div.grid',
+        h('button.tile', { style: { background: '#f6b400', color: '#3b2a00' }, onclick: () => go('/shop') }, h('div.ico', '🛍️'), h('div.name', 'Character shop'), h('div.sub', 'Spend your coins')),
+        h('button.tile', { style: { background: '#7c4dff' }, onclick: () => go('/badges') }, h('div.ico', '🏅'), h('div.name', 'My badges'), h('div.sub', `${p.badges.length}/${BADGES.length} earned`)),
+        h('button.tile', { style: { background: '#334155' }, onclick: () => go('/parent') }, h('div.ico', '👨‍👩‍👧'), h('div.name', 'Parents'), h('div.sub', 'Progress report'))),
+    ),
+  );
+}
+
+function todayStr() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+function changeClass(p) {
+  let g = p.grade;
+  const m = modal([
+    h('h2', 'Change class'),
+    h('p.muted', 'Pick the class you want to play. You can practise any class.'),
+    classPicker(g, (x) => { g = x; }),
+    h('div.row', { style: { marginTop: '16px', justifyContent: 'flex-end' } },
+      h('button.btn.secondary.small', { onclick: () => m.close() }, 'Cancel'),
+      h('button.btn.small', { onclick: () => { store.updateProfile(p.id, { grade: g }); m.close(); route(); } }, 'Done')),
+  ]);
+}
+
+// ---------------- subject: adventure map ----------------
+const DECOS = ['🌴', '🌳', '🏠', '⛰️', '🌻', '🐐', '🌵', '🏞️', '🛖', '🌾'];
+
+function isUnlocked(p, s, ts, i) {
+  if (store.getState().settings.freePlay || i === 0) return true;
+  return store.getStars(p, store.starKey(s.id, ts[i - 1].id, p.grade)) >= 1;
+}
+
+function subjectScreen(p, sid) {
+  const s = subjectById(sid);
+  if (!s) return go('/home');
+  const ts = topicsFor(s, p.grade);
+  const starred = ts.filter((t) => store.getStars(p, store.starKey(s.id, t.id, p.grade)) > 0).length;
+  const bossOpen = store.getState().settings.freePlay || starred >= Math.ceil(ts.length / 2);
+  const bossStars = store.getStars(p, store.starKey(s.id, 'boss', p.grade));
+  const currentIdx = ts.findIndex((t, i) => isUnlocked(p, s, ts, i) && store.getStars(p, store.starKey(s.id, t.id, p.grade)) === 0);
+  const info = examInfo(p.grade);
+  const hasQ = ts.some(hasQuestions);
+
+  const map = h('div.map');
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('class', 'path');
+  map.append(svg);
+  ts.forEach((t, i) => {
+    const open = isUnlocked(p, s, ts, i);
+    const st = store.getStars(p, store.starKey(s.id, t.id, p.grade));
+    const x = Math.round(Math.sin(i * 1.3) * 32);
+    map.append(h(`div.map-node${open ? '' : '.locked'}${i === currentIdx ? '.current' : ''}`, { style: { transform: `translateX(${x}%)` } },
+      h('button.orb', {
+        style: { background: s.color }, 'aria-label': t.title,
+        onclick: () => (open ? go(`/topic/${s.id}/${t.id}`) : toast('🔒 Earn a star on the level before this one to unlock it')),
+      }, open ? (t.icon || i + 1) : '🔒'),
+      h('div.lbl', t.title), h('div.stars', '⭐'.repeat(st) + '☆'.repeat(3 - st))));
+    if (i % 2 === 0) map.append(h('span.map-deco', { style: { top: `${40 + i * 150}px`, [i % 4 === 0 ? 'right' : 'left']: '6%' } }, DECOS[i % DECOS.length]));
+  });
+  if (hasQ) {
+    map.append(h(`div.map-node.boss${bossOpen ? '' : '.locked'}`,
+      h('button.orb', { onclick: () => (bossOpen ? go(`/play/battle/${s.id}/boss`) : toast(`🔒 Get stars on ${Math.ceil(ts.length / 2)} levels to face the boss`)) }, bossOpen ? '🐲' : '🔒'),
+      h('div.lbl', 'BOSS LEVEL'), h('div.stars', '⭐'.repeat(bossStars) + '☆'.repeat(3 - bossStars))));
+  }
+
+  screen(
+    topbar(`${s.icon} ${s.name}`, '/home', [coinsChip(p)]),
+    h('div.page',
+      h('p.muted', { style: { marginTop: 0 } }, `${classInfo(p.grade).label} · ${ts.length} levels. ${s.note || ''}`),
+      hasQ ? h('div.row', { style: { marginBottom: '14px' } },
+        h('button.btn.gold.small', { onclick: () => go(`/play/exam/${s.id}/all`) }, `📝 ${info.label}`),
+        h('button.btn.blue.small', { onclick: () => go(`/play/lightning/${s.id}/all`) }, '⚡ Lightning round (all topics)')) : null,
+      map),
+  );
+  // Draw the dotted road between the level orbs.
+  requestAnimationFrame(() => {
+    const mr = map.getBoundingClientRect();
+    const pts = [...map.querySelectorAll('.orb')].map((o) => { const r = o.getBoundingClientRect(); return [r.left - mr.left + r.width / 2, r.top - mr.top + r.height / 2]; });
+    if (pts.length < 2) return;
+    svg.setAttribute('viewBox', `0 0 ${mr.width} ${mr.height}`);
+    let d = `M${pts[0][0]},${pts[0][1]}`;
+    for (let i = 1; i < pts.length; i++) {
+      const [x0, y0] = pts[i - 1]; const [x1, y1] = pts[i];
+      d += ` C${x0},${(y0 + y1) / 2} ${x1},${(y0 + y1) / 2} ${x1},${y1}`;
+    }
+    svg.innerHTML = `<path d="${d}" fill="none" stroke="#fff" stroke-width="14" stroke-linecap="round" opacity=".7"/><path d="${d}" fill="none" stroke="#c08a4a" stroke-width="5" stroke-dasharray="2 14" stroke-linecap="round"/>`;
+  });
+}
+
+// ---------------- topic: choose a game ----------------
+function gamesForTopic(t) {
+  const out = [];
+  if (hasQuestions(t)) {
+    out.push(battle);
+    const shortQs = t.gen || (t.q || []).filter((x) => x[1].every((o) => String(o).length <= 26)).length >= 5;
+    if (shortQs) out.push(balloon);
+    out.push(lightning);
+  }
+  if (hasPairs(t)) out.push(memory);
+  if (hasGroups(t)) out.push(sort);
+  if (hasWords(t)) out.push(words);
+  return out;
+}
+
+function topicScreen(p, sid, tid) {
+  const s = subjectById(sid);
+  const t = s && s.topics.find((x) => x.id === tid);
+  if (!t) return go('/home');
+  const st = store.getStars(p, store.starKey(s.id, t.id, p.grade));
+  const games = gamesForTopic(t);
+  const acc = p.topics[`${s.id}/${t.id}`];
+  screen(
+    topbar(`${t.icon || s.icon} ${t.title}`, '/subject/' + s.id, [coinsChip(p)]),
+    h('div.page',
+      h('div.card.row',
+        h('div', { style: { fontSize: '44px' } }, t.icon || s.icon),
+        h('div', { style: { flex: 1 } }, h('b', { style: { fontSize: '18px' } }, t.title), h('div.muted', s.name + ' · ' + classInfo(p.grade).label),
+          acc ? h('div.muted', { style: { fontSize: '13px' } }, `Your accuracy: ${Math.round((acc.correct / acc.total) * 100)}% (${acc.total} answers)`) : null),
+        h('div', { style: { fontSize: '24px' } }, '⭐'.repeat(st) + '☆'.repeat(3 - st))),
+      t.learn ? h('div.card', { style: { marginTop: '12px', background: '#fffbea' } }, h('b', '📖 Quick lesson'), h('p', { style: { margin: '6px 0 0' } }, t.learn)) : null,
+      h('div.section-title', 'Choose a game'),
+      h('div.game-pick', games.map((g) => h('button.tile', { style: { background: g.color, color: g.id === 'lightning' ? '#3b2a00' : '#fff' }, onclick: () => go(`/play/${g.id}/${s.id}/${t.id}`) },
+        h('div.ico', g.icon), h('div', h('div.name', g.name), h('div.sub', g.desc))))),
+      h('p.muted.center', { style: { marginTop: '18px', fontSize: '14px' } }, 'Score 50% for ⭐, 70% for ⭐⭐ and 90% for ⭐⭐⭐. Stars unlock the next level.')),
+  );
+}
+
+// ---------------- play ----------------
+function dailySubject(p) {
+  const topics = [];
+  for (const s of SUBJECTS) for (const t of topicsFor(s, p.grade)) if (hasQuestions(t)) topics.push({ ...t, id: `${s.id}.${t.id}`, title: `${s.name}: ${t.title}` });
+  return { id: 'daily', name: 'Daily Challenge', icon: '🎁', color: '#7c4dff', topics: topics.map((t) => ({ ...t, grades: [p.grade, p.grade] })) };
+}
+
+function playScreen(p, gid, sid, tid) {
+  const game = GAMES[gid];
+  const daily = sid === 'daily';
+  const s = daily ? dailySubject(p) : subjectById(sid);
+  if (!game || !s) return go('/home');
+  let topics; let topic; let title; let back; let starKey = null; const boss = tid === 'boss';
+  if (daily) {
+    topics = shuffle(s.topics).slice(0, 12); title = '🎁 Daily Challenge'; back = '/home';
+  } else if (tid === 'all' || boss) {
+    // Exam papers cover everything from the start of the current stage up to the child's class.
+    topics = gid === 'exam'
+      ? s.topics.filter((t) => t.grades[0] <= p.grade && t.grades[1] >= stageStart(p.grade))
+      : topicsFor(s, p.grade);
+    if (!topics.length) topics = topicsFor(s, p.grade);
+    title = boss ? `🐲 ${s.name} Boss` : `${game.icon} ${s.name}`; back = '/subject/' + s.id;
+    if (boss) starKey = store.starKey(s.id, 'boss', p.grade);
+  } else {
+    topic = s.topics.find((x) => x.id === tid);
+    if (!topic) return go('/home');
+    topics = [topic]; title = `${game.icon} ${topic.title}`; back = `/topic/${s.id}/${topic.id}`;
+    starKey = store.starKey(s.id, topic.id, p.grade);
+  }
+  topic = topic || topics[0];
+  const root = h('div');
+  screen(topbar(title, back, [h('span.chip', game.name)]), root);
+  let done = false;
+
+  const ctx = {
+    subject: s, topic, topics, grade: p.grade, profile: p, boss: boss || daily,
+    questions: (n, o) => buildQuestions(s, topics, p.grade, n, p, o),
+    pairs: (n) => pairsFor(topics, n),
+    groups: (n) => groupsFor(topic, n),
+    words: (n) => wordsFor(topics, n),
+    onCleanup: (f) => cleanups.push(f),
+    finish: (res) => {
+      // A game can only finish once, and never after the player has left it (a pending timer may still fire).
+      if (done || !root.isConnected) return;
+      done = true;
+      runCleanups();
+      const rewards = store.recordGame(p, {
+        subject: s.id, topicTitle: daily ? 'Mixed subjects' : boss ? 'Boss level' : tid === 'all' ? 'All topics' : topic.title,
+        game: game.id, gameName: boss ? 'Boss Battle' : daily ? 'Daily Challenge' : game.name, grade: p.grade, correct: res.correct, total: res.total, ms: res.ms,
+        perTopic: daily ? {} : res.perTopic, won: res.won, boss, daily, exam: res.exam, starKey,
+      });
+      resultScreen(p, { game, s, res, rewards, back, again: location.hash, title, daily });
+    },
+  };
+  try {
+    game.start(root, ctx);
+  } catch (err) {
+    console.error(err);
+    root.append(h('div.page', h('div.card', 'Sorry, this game could not start. ', h('button.btn.small', { onclick: () => go(back) }, 'Go back'))));
+  }
+}
+
+function stageStart(g) { return g <= 6 ? 1 : g <= 9 ? 7 : 10; }
+
+function resultScreen(p, { game, s, res, rewards, back, again, title, daily }) {
+  const won = res.won !== false;
+  const pct = rewards.pct;
+  const trophy = res.exam ? (pct >= 50 ? '🎓' : '📘') : won ? (rewards.stars === 3 ? '🏆' : '🥳') : '💪';
+  const headline = res.exam ? (pct >= 75 ? 'Excellent work!' : pct >= 50 ? 'Good effort!' : 'Keep practising!')
+    : won ? (rewards.stars === 3 ? 'Superstar!' : 'You did it!') : 'Nice try!';
+  const extra = res.extra || {};
+
+  screen(
+    topbar(title, back),
+    h('div.page',
+      h('div.card.result',
+        h('div.trophy', trophy),
+        h('h2', headline),
+        h('div', { style: { fontSize: '20px', fontWeight: 800 } }, `${res.correct} / ${res.total} correct · ${pct}%`),
+        res.note ? h('div.muted', res.note) : null,
+        extra.waec ? h('div', { style: { margin: '10px 0' } }, h('div.grade-big', extra.waec[0]), h('div.muted', `${extra.waec[1]} (WAEC grading)`)) : null,
+        extra.timeUp ? h('div.muted', '⏰ Time ran out, so your paper was submitted.') : null,
+        rewards.stars || rewards.prevStars ? h('div.stars-big', [0, 1, 2].map((k) => h('span', { style: { animationDelay: `${0.3 + k * 0.25}s` } }, k < rewards.stars ? '⭐' : '☆'))) : null,
+        !won && !res.exam ? h('p.muted', 'Every mistake is a lesson. Read the explanations and try again!') : null,
+        h('div.reward-row', h('div.reward', `+${rewards.xp} XP`), h('div.reward', `+${rewards.coins} 🪙`), h('div.reward', `⏱ ${fmtTime(res.ms)}`)),
+        rewards.newBadges.length ? h('div', h('b', 'New badge!'), h('div.badges', { style: { justifyContent: 'center', marginTop: '8px' } },
+          rewards.newBadges.map((b) => h('div.badge', h('span', b.icon), b.name)))) : null,
+        h('div.row', { style: { justifyContent: 'center', marginTop: '18px' } },
+          daily ? null : h('button.btn', { onclick: () => go(again.slice(1)) }, '🔁 Play again'),
+          h('button.btn.secondary', { onclick: () => go(back) }, daily ? 'Home' : 'Back'))),
+      extra.review || null),
+  );
+  if (won || pct >= 50) { sfx.win(); confetti(rewards.stars === 3 ? 220 : 120); } else sfx.lose();
+  if (rewards.levelUp) {
+    sleep(900).then(() => {
+      sfx.levelup();
+      const lu = h('div.levelup', h('div', `⬆️ LEVEL UP!`, h('div', { style: { fontSize: '20px' } }, `You are now level ${store.levelFromXp(p.xp)}`)));
+      document.body.append(lu); confetti(160);
+      setTimeout(() => lu.remove(), 2300);
+    });
+  }
+}
+
+// ---------------- shop & badges ----------------
+function shopScreen(p) {
+  screen(
+    topbar('🛍️ Character shop', '/home', [coinsChip(p)]),
+    h('div.page',
+      h('p.muted', 'Earn coins by playing. Buy a new character and wear it in battles!'),
+      h('div.grid', AVATARS.map((x) => {
+        const owned = p.owned.includes(x.a);
+        const wearing = p.avatar === x.a;
+        return h('div.card.center',
+          h('div', { style: { fontSize: '56px' } }, x.a),
+          wearing ? h('button.btn.small.secondary', { disabled: true }, 'Wearing')
+            : owned || x.price === 0 ? h('button.btn.small', { onclick: () => { if (!owned) p.owned.push(x.a); store.updateProfile(p.id, { avatar: x.a }); route(); } }, 'Wear')
+              : h(`button.btn.small.gold`, {
+                onclick: () => {
+                  if (p.coins < x.price) { toast(`You need ${x.price - p.coins} more coins. Keep playing!`); return; }
+                  p.coins -= x.price; p.owned.push(x.a); store.updateProfile(p.id, { avatar: x.a });
+                  sfx.coin(); confetti(80); toast('New character unlocked!'); route();
+                },
+              }, `🪙 ${x.price}`));
+      }))),
+  );
+}
+
+function badgesScreen(p) {
+  screen(
+    topbar('🏅 My badges', '/home'),
+    h('div.page', h('div.grid.wide', BADGES.map((b) => h(`div.badge${p.badges.includes(b.id) ? '' : '.off'}`, { style: { padding: '14px' } },
+      h('span', { style: { fontSize: '36px' } }, b.icon), h('div', h('b', b.name), h('div.muted', { style: { fontWeight: 600 } }, b.desc)))))),
+  );
+}
+
+// ---------------- parents ----------------
+let parentUnlocked = false;
+
+function parentScreen() {
+  const st = store.getState();
+  const back = store.active() ? '/home' : '/';
+  if (!parentUnlocked) return pinScreen(back, !st.parentPin);
+  const list = store.profiles();
+  let sel = (store.active() || list[0] || {}).id;
+  const body = h('div');
+  const draw = () => {
+    body.innerHTML = '';
+    if (!list.length) { body.append(h('div.card', 'No players yet. Add a child from the start screen.')); return; }
+    body.append(h('div.tabs', list.map((c) => h(`button${c.id === sel ? '.sel' : ''}`, { onclick: () => { sel = c.id; draw(); } }, `${c.avatar} ${c.name}`))));
+    body.append(childReport(list.find((c) => c.id === sel), draw));
+  };
+  draw();
+  screen(
+    topbar('👨‍👩‍👧 Parents’ corner', back, [h('button.icon-btn', { onclick: () => { parentUnlocked = false; go(back); }, 'aria-label': 'Lock' }, '🔒')]),
+    h('div.page', body,
+      h('div.section-title', '⚙️ Settings'),
+      h('div.card',
+        toggleRow('Sound effects', st.settings.sound, (v) => { store.setSetting('sound', v); setSound(v); }),
+        toggleRow('Unlock all levels (free play, no need to earn stars first)', !!st.settings.freePlay, (v) => store.setSetting('freePlay', v)),
+        h('div.row', { style: { marginTop: '12px' } },
+          h('button.btn.secondary.small', { onclick: () => { parentUnlocked = false; store.setPin(null); go('/parent'); } }, 'Change PIN'))),
+      h('p.muted', { style: { fontSize: '13px' } }, 'All progress is stored only on this device, in this browser. Clearing the browser data removes it.')),
+  );
+}
+
+function toggleRow(label, on, onChange) {
+  const cb = h('input', { type: 'checkbox', checked: on, style: { width: '24px', height: '24px' }, onchange: () => onChange(cb.checked) });
+  return h('label.row', { style: { fontWeight: 700, margin: '8px 0', cursor: 'pointer' } }, cb, h('span', label));
+}
+
+function pinScreen(back, creating) {
+  let pin = ''; let first = null;
+  const dots = h('div.pin-dots', [0, 1, 2, 3].map(() => h('i')));
+  const msg = h('p.center.muted', creating ? 'Create a 4-digit parent PIN so children cannot change settings.' : 'Enter your parent PIN.');
+  const update = () => [...dots.children].forEach((d, i) => d.classList.toggle('on', i < pin.length));
+  const press = async (k) => {
+    if (k === '⌫') pin = pin.slice(0, -1);
+    else if (pin.length < 4) pin += k;
+    update();
+    if (pin.length < 4) return;
+    await sleep(150);
+    if (creating) {
+      if (!first) { first = pin; pin = ''; msg.textContent = 'Type the same PIN again to confirm.'; update(); return; }
+      if (first === pin) { store.setPin(pin); parentUnlocked = true; toast('PIN saved'); parentScreen(); return; }
+      first = null; msg.textContent = 'The PINs did not match. Start again.';
+    } else if (pin === store.getState().parentPin) { parentUnlocked = true; parentScreen(); return; } else msg.textContent = 'Wrong PIN. Try again.';
+    sfx.wrong(); dots.classList.add('bad'); setTimeout(() => dots.classList.remove('bad'), 400);
+    pin = ''; update();
+  };
+  screen(
+    topbar('👨‍👩‍👧 Parents’ corner', back),
+    h('div.page', h('div.card.center', { style: { maxWidth: '380px', margin: '0 auto' } },
+      h('div', { style: { fontSize: '44px' } }, '🔐'), msg, dots,
+      h('div.pinpad', ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', '⌫'].map((k) => (k ? h('button', { onclick: () => press(k) }, k) : h('span')))),
+      creating ? null : h('p.muted', { style: { fontSize: '12px', marginTop: '16px' } }, 'Forgot the PIN? Clearing this site’s data in the browser resets the app (and its progress).'))),
+  );
+}
+
+function childReport(c, redraw) {
+  const totalQ = Object.values(c.subj).reduce((a, b) => a + b.total, 0);
+  const totalC = Object.values(c.subj).reduce((a, b) => a + b.correct, 0);
+  const color = (pct) => (pct >= 75 ? '#22c55e' : pct >= 50 ? '#f59e0b' : '#ef4444');
+  const topicRows = Object.entries(c.topics).map(([k, v]) => ({ k, ...v, pct: Math.round((v.correct / v.total) * 100), subject: subjectById(k.split('/')[0]) }));
+  const weak = topicRows.filter((t) => t.total >= 4 && t.pct < 60).sort((a, b) => a.pct - b.pct).slice(0, 8);
+  const strong = topicRows.filter((t) => t.total >= 4 && t.pct >= 85).sort((a, b) => b.pct - a.pct).slice(0, 8);
+  const subjName = (id) => (id === 'daily' ? '🎁 Daily challenge' : (subjectById(id) || { name: id }).name);
+
+  return h('div',
+    h('div.card', { style: { marginTop: '12px' } },
+      h('div.row', h('div', { style: { fontSize: '44px' } }, c.avatar),
+        h('div', { style: { flex: 1 } }, h('b', { style: { fontSize: '20px' } }, c.name), h('div.muted', `${classInfo(c.grade).label} · Level ${store.levelFromXp(c.xp)}`)),
+        h('button.btn.secondary.small', { onclick: () => profileForm(c) }, '✏️ Edit')),
+      h('div.stat-grid', { style: { marginTop: '12px' } },
+        h('div.stat', h('b', fmtTime(c.timeMs || 0)), h('span', 'Time learning')),
+        h('div.stat', h('b', totalQ), h('span', 'Questions answered')),
+        h('div.stat', h('b', totalQ ? Math.round((totalC / totalQ) * 100) + '%' : '–'), h('span', 'Accuracy')),
+        h('div.stat', h('b', '🔥 ' + (c.streak.count || 0)), h('span', 'Day streak')),
+        h('div.stat', h('b', '⭐ ' + store.totalStars(c)), h('span', 'Stars')),
+        h('div.stat', h('b', c.badges.length + '/' + BADGES.length), h('span', 'Badges')))),
+    h('div.section-title', '📊 Subjects'),
+    h('div.card', Object.keys(c.subj).length ? Object.entries(c.subj).map(([id, v]) => {
+      const pct = Math.round((v.correct / Math.max(1, v.total)) * 100);
+      return h('div.hbar', h('span', subjName(id)), h('div.t', h('i', { style: { width: pct + '%', background: color(pct) } })), h('b', pct + '%'));
+    }) : h('p.muted', 'No games played yet.')),
+    h('div.section-title', '🎯 Needs more practice'),
+    h('div.card', weak.length ? weak.map((t) => h('div.hbar', h('span', `${t.title}`), h('div.t', h('i', { style: { width: t.pct + '%', background: color(t.pct) } })), h('b', t.pct + '%'))) : h('p.muted', 'Nothing flagged yet. Topics show here once a child has answered at least 4 questions on them and scored under 60%.'),
+      weak.length ? h('p.muted', { style: { fontSize: '13px' } }, 'Tip: questions answered wrongly are automatically repeated in later games until they are answered correctly.') : null),
+    strong.length ? [h('div.section-title', '💪 Strong topics'), h('div.card', strong.map((t) => h('div.hbar', h('span', t.title), h('div.t', h('i', { style: { width: t.pct + '%', background: color(t.pct) } })), h('b', t.pct + '%'))))] : null,
+    c.exams.length ? [h('div.section-title', '📝 Exam practice results'), h('div.card', { style: { overflowX: 'auto' } }, h('table.log',
+      h('tr', h('th', 'Date'), h('th', 'Subject'), h('th', 'Paper'), h('th', 'Score')),
+      c.exams.slice(0, 15).map((e) => h('tr', h('td', new Date(e.t).toLocaleDateString('en-NG')), h('td', subjName(e.subject)), h('td', `${e.label} (${classInfo(e.grade).label})`), h('td', h('b', e.pct + '%'))))))] : null,
+    h('div.section-title', '🕒 Recent activity'),
+    h('div.card', { style: { overflowX: 'auto' } }, c.sessions.length ? h('table.log',
+      h('tr', h('th', 'When'), h('th', 'Subject'), h('th', 'Game'), h('th', 'Topic'), h('th', 'Score'), h('th', 'Time')),
+      c.sessions.slice(0, 25).map((x) => h('tr',
+        h('td', new Date(x.t).toLocaleString('en-NG', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })),
+        h('td', subjName(x.subject)), h('td', x.game), h('td', x.topic), h('td', `${x.correct}/${x.total}`), h('td', fmtTime(x.ms || 0))))) : h('p.muted', 'No activity yet.')),
+    h('div.row', { style: { marginTop: '16px' } },
+      h('button.btn.secondary.small', { onclick: async () => { if (await confirmBox('Reset progress?', `All of ${c.name}'s stars, coins and history will be cleared.`, 'Reset', true)) { store.resetProfile(c.id); redraw(); } } }, '↺ Reset progress'),
+      h('button.btn.red.small', { onclick: async () => { if (await confirmBox('Delete player?', `${c.name} and all their progress will be removed from this device.`, 'Delete', true)) { store.deleteProfile(c.id); parentScreen(); } } }, '🗑 Delete player')),
+  );
+}
+
+// ---------------- start ----------------
+route();
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}

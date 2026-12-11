@@ -1,0 +1,205 @@
+// Saves profiles and progress in the browser (localStorage). Nothing leaves the device.
+import { today, hash } from './util.js';
+
+const KEY = 'eduplay-naija.v1';
+
+// Classes are numbered 1-12 inside the app.
+export const CLASSES = [
+  { n: 1, label: 'Basic 1', short: 'B1', stage: 'basic' },
+  { n: 2, label: 'Basic 2', short: 'B2', stage: 'basic' },
+  { n: 3, label: 'Basic 3', short: 'B3', stage: 'basic' },
+  { n: 4, label: 'Basic 4', short: 'B4', stage: 'basic' },
+  { n: 5, label: 'Basic 5', short: 'B5', stage: 'basic' },
+  { n: 6, label: 'Basic 6', short: 'B6', stage: 'basic' },
+  { n: 7, label: 'JSS 1', short: 'JSS1', stage: 'jss' },
+  { n: 8, label: 'JSS 2', short: 'JSS2', stage: 'jss' },
+  { n: 9, label: 'JSS 3', short: 'JSS3', stage: 'jss' },
+  { n: 10, label: 'SSS 1', short: 'SS1', stage: 'sss' },
+  { n: 11, label: 'SSS 2', short: 'SS2', stage: 'sss' },
+  { n: 12, label: 'SSS 3', short: 'SS3', stage: 'sss' },
+];
+export const STAGES = {
+  basic: 'Basic (Primary) 1–6',
+  jss: 'Junior Secondary (JSS 1–3)',
+  sss: 'Senior Secondary (SSS 1–3)',
+};
+export const classInfo = (n) => CLASSES[n - 1];
+
+export const AVATARS = [
+  { a: '🦁', price: 0 }, { a: '🐯', price: 0 }, { a: '🐼', price: 0 }, { a: '🦊', price: 0 },
+  { a: '🐸', price: 0 }, { a: '🐵', price: 0 }, { a: '👧🏾', price: 0 }, { a: '👦🏾', price: 0 },
+  { a: '🦄', price: 150 }, { a: '🐲', price: 200 }, { a: '🦅', price: 250 }, { a: '🤖', price: 300 },
+  { a: '🧙🏾', price: 400 }, { a: '🦸🏾‍♀️', price: 500 }, { a: '🦸🏾‍♂️', price: 500 }, { a: '👑', price: 800 },
+];
+
+export const BADGES = [
+  { id: 'first', icon: '🎉', name: 'First Win', desc: 'Finish your first game' },
+  { id: 'perfect', icon: '💯', name: 'Perfect!', desc: 'Get every answer right in a game' },
+  { id: 'three', icon: '🌟', name: 'Star Collector', desc: 'Earn 3 stars on a level' },
+  { id: 'stars25', icon: '✨', name: '25 Stars', desc: 'Collect 25 stars' },
+  { id: 'boss', icon: '🐉', name: 'Boss Slayer', desc: 'Beat a boss level' },
+  { id: 'q100', icon: '🧠', name: 'Big Brain', desc: 'Answer 100 questions correctly' },
+  { id: 'q500', icon: '🏅', name: 'Scholar', desc: 'Answer 500 questions correctly' },
+  { id: 'streak3', icon: '🔥', name: 'On Fire', desc: 'Play 3 days in a row' },
+  { id: 'streak7', icon: '📅', name: 'Week Warrior', desc: 'Play 7 days in a row' },
+  { id: 'exam', icon: '📝', name: 'Exam Ready', desc: 'Score 75% or more in an exam practice' },
+  { id: 'allrounder', icon: '🌍', name: 'All-Rounder', desc: 'Play 5 different subjects' },
+  { id: 'daily', icon: '☀️', name: 'Daily Hero', desc: 'Complete a daily challenge' },
+];
+
+let state = load();
+
+function blank() {
+  return { version: 1, parentPin: null, settings: { sound: true }, profiles: [], activeId: null };
+}
+
+function load() {
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (!raw) return blank();
+    const s = JSON.parse(raw);
+    return { ...blank(), ...s, settings: { ...blank().settings, ...(s.settings || {}) } };
+  } catch {
+    return blank();
+  }
+}
+
+export function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* storage full or blocked */ }
+}
+
+export const getState = () => state;
+export const profiles = () => state.profiles;
+export const active = () => state.profiles.find((p) => p.id === state.activeId) || null;
+export function setActive(id) { state.activeId = id; save(); }
+
+export function createProfile({ name, avatar, grade }) {
+  const p = {
+    id: 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+    name, avatar, grade, xp: 0, coins: 50, created: Date.now(),
+    owned: [avatar], stars: {}, subj: {}, topics: {}, sessions: [], exams: [],
+    badges: [], streak: { last: null, count: 0 }, daily: { date: null }, wrong: {}, timeMs: 0,
+  };
+  state.profiles.push(p);
+  state.activeId = p.id;
+  save();
+  return p;
+}
+
+export function updateProfile(id, changes) {
+  const p = state.profiles.find((x) => x.id === id);
+  if (p) { Object.assign(p, changes); save(); }
+  return p;
+}
+
+export function deleteProfile(id) {
+  state.profiles = state.profiles.filter((p) => p.id !== id);
+  if (state.activeId === id) state.activeId = null;
+  save();
+}
+
+export function resetProfile(id) {
+  const p = state.profiles.find((x) => x.id === id);
+  if (!p) return;
+  Object.assign(p, { xp: 0, coins: 50, stars: {}, subj: {}, topics: {}, sessions: [], exams: [], badges: [], streak: { last: null, count: 0 }, daily: { date: null }, wrong: {}, timeMs: 0, owned: [p.avatar] });
+  save();
+}
+
+export function setPin(pin) { state.parentPin = pin; save(); }
+export function setSetting(k, v) { state.settings[k] = v; save(); }
+
+// ---------- levels ----------
+export const levelFromXp = (xp) => Math.floor(Math.sqrt(xp / 60)) + 1;
+export const xpForLevel = (lvl) => (lvl - 1) * (lvl - 1) * 60;
+
+// ---------- stars ----------
+export const starKey = (subject, topic, grade) => `${subject}/${topic}@${grade}`;
+export const getStars = (p, k) => p.stars[k] || 0;
+export const totalStars = (p) => Object.values(p.stars).reduce((a, b) => a + b, 0);
+
+export function starsFor(pct) {
+  if (pct >= 90) return 3;
+  if (pct >= 70) return 2;
+  if (pct >= 50) return 1;
+  return 0;
+}
+
+// Wrong answers are remembered so they come back for more practice.
+export const qKey = (subject, topic, prompt) => `${subject}/${topic}#${hash(prompt)}`;
+export function markAnswer(p, key, correct) {
+  if (!p) return;
+  if (correct) {
+    if (p.wrong[key]) { p.wrong[key]--; if (p.wrong[key] <= 0) delete p.wrong[key]; }
+  } else {
+    p.wrong[key] = Math.min(3, (p.wrong[key] || 0) + 1);
+  }
+}
+
+function touchStreak(p) {
+  const d = today();
+  if (p.streak.last === d) return;
+  const y = new Date(); y.setDate(y.getDate() - 1);
+  const yd = `${y.getFullYear()}-${String(y.getMonth() + 1).padStart(2, '0')}-${String(y.getDate()).padStart(2, '0')}`;
+  p.streak.count = p.streak.last === yd ? p.streak.count + 1 : 1;
+  p.streak.last = d;
+}
+
+/**
+ * Record a finished game and work out rewards.
+ * r = { subject, topic, topicTitle, game, gameName, grade, correct, total, ms, perTopic, won, boss, exam, daily }
+ * returns { xp, coins, stars, prevStars, newBadges, levelUp, pct }
+ */
+export function recordGame(p, r) {
+  const pct = r.total ? Math.round((r.correct / r.total) * 100) : 0;
+  const out = { pct, xp: 0, coins: 0, stars: 0, prevStars: 0, newBadges: [], levelUp: false };
+  const lvlBefore = levelFromXp(p.xp);
+
+  touchStreak(p);
+  p.timeMs += r.ms || 0;
+
+  const s = (p.subj[r.subject] ||= { correct: 0, total: 0, ms: 0, games: 0 });
+  s.correct += r.correct; s.total += r.total; s.ms += r.ms || 0; s.games++;
+  for (const [t, v] of Object.entries(r.perTopic || {})) {
+    const k = `${r.subject}/${t}`;
+    const tt = (p.topics[k] ||= { correct: 0, total: 0, title: v.title });
+    tt.correct += v.correct; tt.total += v.total; tt.title = v.title;
+  }
+
+  if (r.starKey) {
+    out.prevStars = getStars(p, r.starKey);
+    out.stars = r.won === false ? 0 : starsFor(pct);
+    if (out.stars > out.prevStars) p.stars[r.starKey] = out.stars;
+  }
+
+  out.xp = r.correct * 10 + (out.stars * 15) + (r.won ? 20 : 0) + (r.boss && r.won ? 50 : 0);
+  out.coins = Math.round(r.correct * 2 + Math.max(0, out.stars - out.prevStars) * 10 + (r.boss && r.won ? 40 : 0) + (r.daily ? 30 : 0));
+  p.xp += out.xp;
+  p.coins += out.coins;
+  out.levelUp = levelFromXp(p.xp) > lvlBefore;
+
+  p.sessions.unshift({ t: Date.now(), subject: r.subject, topic: r.topicTitle, game: r.gameName, correct: r.correct, total: r.total, ms: r.ms, grade: r.grade });
+  p.sessions = p.sessions.slice(0, 200);
+  if (r.exam) {
+    p.exams.unshift({ t: Date.now(), subject: r.subject, pct, grade: r.grade, label: r.exam, total: r.total });
+    p.exams = p.exams.slice(0, 50);
+  }
+  if (r.daily) p.daily = { date: today() };
+
+  const give = (id) => { if (!p.badges.includes(id)) { p.badges.push(id); out.newBadges.push(BADGES.find((b) => b.id === id)); } };
+  const totalCorrect = Object.values(p.subj).reduce((a, b) => a + b.correct, 0);
+  if (r.total > 0) give('first');
+  if (r.total >= 5 && r.correct === r.total) give('perfect');
+  if (out.stars === 3) give('three');
+  if (totalStars(p) >= 25) give('stars25');
+  if (r.boss && r.won) give('boss');
+  if (totalCorrect >= 100) give('q100');
+  if (totalCorrect >= 500) give('q500');
+  if (p.streak.count >= 3) give('streak3');
+  if (p.streak.count >= 7) give('streak7');
+  if (r.exam && pct >= 75) give('exam');
+  if (Object.keys(p.subj).length >= 5) give('allrounder');
+  if (r.daily) give('daily');
+
+  save();
+  return out;
+}

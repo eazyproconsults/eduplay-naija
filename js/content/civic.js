@@ -1,0 +1,68 @@
+// Citizenship & Heritage Studies (SSS 1-3). Civic Education under the older curriculum.
+export default {
+  id: 'civic', name: 'Citizenship & Heritage', icon: '⚖️', color: '#b45309',
+  note: 'Citizenship & Heritage Studies (formerly Civic Education).',
+  topics: [
+    {
+      id: 'citizenship', title: 'Citizenship', icon: '🪪', grades: [10, 12],
+      learn: 'Under the 1999 Constitution, a person can become a Nigerian citizen by birth, by registration or by naturalisation. Citizens have rights (e.g. to vote at 18) and duties (obey laws, pay tax, defend the nation).',
+      q: [
+        ['Which of these is NOT a way of becoming a Nigerian citizen under the 1999 Constitution?', ['By buying property in Nigeria', 'By birth', 'By registration', 'By naturalisation'], ''],
+        ['The minimum voting age in Nigeria is…', ['18 years', '16 years', '21 years', '25 years'], ''],
+        ['The body that conducts national elections in Nigeria is…', ['INEC', 'EFCC', 'NDLEA', 'NYSC'], 'Independent National Electoral Commission.'],
+        ['Which of these is a duty of a citizen?', ['Paying taxes', 'Destroying public property', 'Evading the census', 'Ignoring the law'], ''],
+        ['A foreigner who has lived in Nigeria for a long time and applies to become a citizen does so by…', ['naturalisation', 'birth', 'descent only', 'adoption only'], ''],
+        ['Under the Not Too Young To Run Act (2018), the minimum age to contest for President is…', ['35 years', '40 years', '30 years', '25 years'], ''],
+        ['Which programme sends graduates to serve in states other than their own for one year?', ['NYSC', 'INEC', 'NAFDAC', 'NECO'], 'National Youth Service Corps, established 1973.'],
+      ],
+      pairs: [['INEC', 'Conducts elections'], ['NYSC', 'Youth service'], ['NAFDAC', 'Food and drug control'], ['NDLEA', 'Drug law enforcement'], ['FRSC', 'Road safety'], ['NAPTIP', 'Fights human trafficking']],
+    },
+    {
+      id: 'rights', title: 'Human Rights & Rule of Law', icon: '✊', grades: [10, 12],
+      learn: 'Chapter IV of the 1999 Constitution lists fundamental human rights, including the right to life, dignity, personal liberty, fair hearing, private life, freedom of thought, expression, movement and peaceful assembly. The rule of law (popularised by A. V. Dicey) means everyone is equal before the law. The National Human Rights Commission was set up in 1995.',
+      q: [
+        ['Which chapter of the 1999 Constitution contains the fundamental human rights?', ['Chapter IV', 'Chapter I', 'Chapter II', 'Chapter VI'], ''],
+        ['Which of these is a fundamental human right?', ['Right to life', 'Right to free cars', 'Right to avoid tax', 'Right to a government job'], ''],
+        ['The idea that everyone is equal before the law is the…', ['rule of law', 'separation of powers', 'checks and balances', 'federal character'], ''],
+        ['The rule of law was popularised by…', ['A. V. Dicey', 'Montesquieu', 'Adam Smith', 'Karl Marx'], ''],
+        ['The doctrine of separation of powers is associated with…', ['Montesquieu', 'A. V. Dicey', 'Plato', 'Lord Lugard'], ''],
+        ['The Nigerian body that promotes and protects human rights is the…', ['National Human Rights Commission', 'INEC', 'NAFDAC', 'NNPC'], 'Established in 1995.'],
+        ['The court of final appeal in Nigeria is the…', ['Supreme Court', 'Court of Appeal', 'Federal High Court', 'Customary Court'], ''],
+        ['A fair trial before an impartial court is the right to…', ['fair hearing', 'freedom of movement', 'private life', 'peaceful assembly'], ''],
+      ],
+      pairs: [['Legislature', 'Makes laws'], ['Executive', 'Carries out laws'], ['Judiciary', 'Interprets laws'], ['Supreme Court', 'Final court of appeal'], ['Chapter IV', 'Fundamental rights']],
+    },
+    {
+      id: 'vices', title: 'Corruption, Drugs & Trafficking', icon: '🚫', grades: [10, 12],
+      learn: 'The EFCC (2003) fights economic and financial crimes. The ICPC (2000) fights corruption in public service. The NDLEA (set up by Decree No. 48 of 1989) fights illegal drugs. NAPTIP (2003) fights human trafficking. Cultism, examination malpractice and drug abuse destroy young people’s futures.',
+      q: [
+        ['Which agency fights economic and financial crimes such as fraud and money laundering?', ['EFCC', 'NDLEA', 'FRSC', 'NAFDAC'], ''],
+        ['The EFCC was established in…', ['2003', '1999', '2010', '1989'], ''],
+        ['The Independent Corrupt Practices and Other Related Offences Commission (ICPC) was set up in…', ['2000', '2003', '1995', '1960'], ''],
+        ['Which agency fights the trafficking of hard drugs in Nigeria?', ['NDLEA', 'EFCC', 'INEC', 'NYSC'], ''],
+        ['Which agency fights human trafficking in Nigeria?', ['NAPTIP', 'NAFDAC', 'NDLEA', 'ICPC'], ''],
+        ['Which of these is a form of examination malpractice?', ['Bringing written notes into the hall', 'Arriving early', 'Reading the instructions', 'Using a permitted calculator'], ''],
+        ['Which is a good way for a student to say “no” to drug abuse?', ['Keep good friends and talk to trusted adults', 'Try it once to see', 'Join secret cults', 'Skip school'], ''],
+        ['Recruiting people with false promises of jobs abroad and then exploiting them is…', ['human trafficking', 'migration', 'tourism', 'scholarship'], ''],
+      ],
+      pairs: [['EFCC', 'Financial crimes'], ['ICPC', 'Public sector corruption'], ['NDLEA', 'Illegal drugs'], ['NAPTIP', 'Human trafficking'], ['NAFDAC', 'Fake food and drugs'], ['Code of Conduct Bureau', 'Public officers’ assets']],
+      words: [['INTEGRITY', 'Being honest and having strong moral principles'], ['BRIBERY', 'Giving money to influence someone wrongly'], ['DIALOGUE', 'Talking to settle a disagreement'], ['HONESTY', 'Always telling the truth']],
+    },
+    {
+      id: 'heritage', title: 'Nigerian Heritage', icon: '🏛️', grades: [10, 12],
+      learn: 'Nigeria has two UNESCO World Heritage Sites: the Sukur Cultural Landscape in Adamawa State (listed 1999) and the Osun-Osogbo Sacred Grove in Osun State (listed 2005). Famous festivals include Argungu (Kebbi), Eyo (Lagos), Osun-Osogbo (Osun), Durbar (Kano, Katsina, Zaria and others) and the New Yam festival (Igbo land). The Nok culture is known for its ancient terracotta sculptures.',
+      q: [
+        ['Which of these is a UNESCO World Heritage Site in Nigeria?', ['Osun-Osogbo Sacred Grove', 'Zuma Rock', 'Olumo Rock', 'Yankari Game Reserve'], ''],
+        ['The Sukur Cultural Landscape is in…', ['Adamawa State', 'Osun State', 'Kano State', 'Cross River State'], ''],
+        ['The Argungu Fishing Festival takes place in…', ['Kebbi State', 'Lagos State', 'Rivers State', 'Enugu State'], ''],
+        ['The Eyo festival, with masquerades in white, is held in…', ['Lagos', 'Kano', 'Calabar', 'Benin City'], ''],
+        ['The Durbar festival, with horse riders in colourful regalia, is associated with…', ['emirates of northern Nigeria', 'the Niger Delta', 'the Igbo of the east', 'Lagos Island'], ''],
+        ['The festival celebrating the first harvest of yams in Igbo land is the…', ['New Yam festival (Iri Ji)', 'Argungu festival', 'Eyo festival', 'Durbar festival'], ''],
+        ['The Nok culture is famous for its…', ['terracotta sculptures', 'bronze heads', 'stone walls', 'woven cloth'], ''],
+        ['The Benin Bronzes come from the ancient kingdom of…', ['Benin', 'Oyo', 'Kanem-Bornu', 'Nri'], ''],
+        ['Which of these is a museum of Nigerian heritage in Lagos?', ['National Museum, Onikan', 'Aso Rock', 'Tafawa Balewa Square', 'National Theatre only'], ''],
+      ],
+      pairs: [['Argungu', 'Kebbi'], ['Eyo', 'Lagos'], ['Osun-Osogbo', 'Osun'], ['Sukur', 'Adamawa'], ['Nok', 'Terracotta'], ['Benin', 'Bronzes']],
+    },
+  ],
+};
