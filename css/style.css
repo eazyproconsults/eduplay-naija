@@ -397,3 +397,5 @@ table.log th { color: var(--muted); font-size: 12px; text-transform: uppercase; 
   .hbar { grid-template-columns: 100px 1fr 42px; }
 }
 .lvl { display: inline-block; background: #eef2ff; color: #3b4cca; font-size: 13px; font-weight: 800; padding: 2px 9px; border-radius: 999px; vertical-align: middle; white-space: nowrap; }
+body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); padding-bottom: env(safe-area-inset-bottom); }
+.topbar { padding-top: max(10px, env(safe-area-inset-top)); }
