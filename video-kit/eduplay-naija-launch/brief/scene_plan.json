@@ -1,0 +1,678 @@
+{
+  "project_id": "eduplay-naija-launch",
+  "title": "EduPlay Naija: The lesson doesn't stop",
+  "source_of_truth": "brief/SCRIPT.md (this file mirrors it; times are targets)",
+  "notes": [
+    "in_s/out_s are seconds within the source file",
+    "frame=phone_frame: put the 1080x1920 clip inside assets/images/brand/phone_frame.png (screen hole x80 y220), layout in brief/EDIT-NOTES.md",
+    "App UI must only come from assets/video/*; never generate it",
+    "B-roll files do not exist yet: source them into assets/video/broll/ using brief/BROLL.md"
+  ],
+  "brand": {
+    "green": "#0b8a4a",
+    "dark_green": "#066b38",
+    "mint": "#d8f5e5",
+    "gold": "#f6b400",
+    "ink": "#1c2333",
+    "bg": "#f3f7fb",
+    "font": "Nunito"
+  },
+  "cuts": {
+    "main": {
+      "platform": "youtube landscape",
+      "width": 1920,
+      "height": 1080,
+      "fps": 30,
+      "target_duration_s": 116,
+      "voiceover": "brief/voiceover_main.txt",
+      "captions": "assets/subtitles.srt",
+      "beats": [
+        {
+          "beat": 1,
+          "start": "0:00",
+          "end": "0:07",
+          "vo_id": 1,
+          "shots": [
+            {
+              "asset": "assets/video/broll/B1.mp4",
+              "broll_id": "B1",
+              "description": "Dusk: a small shop shutter comes down",
+              "status": "to_source (see brief/BROLL.md)"
+            },
+            {
+              "asset": "assets/video/broll/B2.mp4",
+              "broll_id": "B2",
+              "description": "A phone lights the faces of a girl (~8) and a boy (~14)",
+              "status": "to_source (see brief/BROLL.md)"
+            }
+          ],
+          "on_screen_text": null,
+          "sfx": [],
+          "music": "Soft intro: keys + light percussion; street ambience, generator hum",
+          "vo": "Every evening, when the shop closes, my phone becomes a classroom."
+        },
+        {
+          "beat": 2,
+          "start": "0:07",
+          "end": "0:15",
+          "vo_id": 2,
+          "shots": [
+            {
+              "asset": "assets/video/broll/B3.mp4",
+              "broll_id": "B3",
+              "description": "Close-up of a phone: a page that will not load",
+              "status": "to_source (see brief/BROLL.md)"
+            },
+            {
+              "asset": "assets/video/broll/B4.mp4",
+              "broll_id": "B4",
+              "description": "The room light goes off; faces lit only by the screen",
+              "status": "to_source (see brief/BROLL.md)"
+            }
+          ],
+          "on_screen_text": null,
+          "sfx": [],
+          "music": "Generator cuts out: silence on \"stops halfway\"",
+          "vo": "But data finishes. Light goes... And the lesson stops halfway."
+        },
+        {
+          "beat": 3,
+          "start": "0:15",
+          "end": "0:21",
+          "vo_id": 3,
+          "shots": [
+            {
+              "asset": "assets/images/brand/stat_card_16x9.png",
+              "type": "image",
+              "motion": "slow push-in"
+            }
+          ],
+          "alt_overlay": "assets/images/brand/lower_third_unicef.png",
+          "on_screen_text": "(on card) Source: UNICEF Nigeria",
+          "sfx": [],
+          "music": "Low drone; music holds",
+          "must_keep": "UNICEF source line",
+          "vo": "In Nigeria, more than ten million primary-school-age children are out of school. And the children in school need more time to practise."
+        },
+        {
+          "beat": 4,
+          "start": "0:21",
+          "end": "0:27",
+          "vo_id": 4,
+          "shots": [
+            {
+              "asset": "assets/images/brand/title_card_16x9.png",
+              "type": "image",
+              "motion": "logo pop-in, flag stripes slide"
+            }
+          ],
+          "on_screen_text": "EduPlay Naija · Play to learn",
+          "sfx": [
+            {
+              "file": "assets/audio/sfx/sfx_levelup.wav",
+              "at": "logo pop"
+            }
+          ],
+          "music": "Afrobeats groove kicks in",
+          "vo": "So we built EduPlay Naija... a classroom that fits in your pocket, and works without data."
+        },
+        {
+          "beat": 5,
+          "start": "0:27",
+          "end": "0:35",
+          "vo_id": 5,
+          "frame": "phone_frame",
+          "shots": [
+            {
+              "asset": "assets/video/phone/m01_create_player.mp4",
+              "in_s": 0.0,
+              "out_s": 9.9,
+              "speed": 1.2
+            }
+          ],
+          "on_screen_text": "One phone. A player for every child.",
+          "sfx": [
+            {
+              "file": "assets/audio/sfx/sfx_click.wav",
+              "at": "each tap ring"
+            }
+          ],
+          "vo": "Each child gets their own player. This is Amina. She's in Basic 3."
+        },
+        {
+          "beat": 6,
+          "start": "0:35",
+          "end": "0:43",
+          "vo_id": 6,
+          "frame": "phone_frame",
+          "shots": [
+            {
+              "asset": "assets/video/phone/m03_class_levels.mp4",
+              "in_s": 2.0,
+              "out_s": 4.0
+            },
+            {
+              "asset": "assets/video/phone/m03_class_levels.mp4",
+              "in_s": 4.5,
+              "out_s": 6.0
+            },
+            {
+              "asset": "assets/video/phone/m03_class_levels.mp4",
+              "in_s": 10.0,
+              "out_s": 12.0
+            },
+            {
+              "asset": "assets/video/phone/m03_class_levels.mp4",
+              "in_s": 17.5,
+              "out_s": 20.0
+            }
+          ],
+          "on_screen_text": "Basic 1 → SSS 3 · 15 subjects",
+          "sfx": [
+            {
+              "file": "whoosh (from music/sfx library)",
+              "at": "each class switch"
+            }
+          ],
+          "vo": "Choose any class from Basic 1 to S S S 3, and the subjects change to match the new national curriculum."
+        },
+        {
+          "beat": 7,
+          "start": "0:43",
+          "end": "0:51",
+          "vo_id": 7,
+          "frame": "phone_frame",
+          "shots": [
+            {
+              "asset": "assets/video/phone/m04_adventure_map.mp4",
+              "in_s": 2.0,
+              "out_s": 7.5
+            },
+            {
+              "asset": "assets/video/phone/m04_adventure_map.mp4",
+              "in_s": 10.5,
+              "out_s": 13.0
+            }
+          ],
+          "on_screen_text": "Earn ⭐ to unlock levels",
+          "sfx": [
+            {
+              "file": "assets/audio/sfx/sfx_coin.wav",
+              "at": "star row"
+            }
+          ],
+          "note": "Start at 2.0 s: the first 1.5 s shows the unicorn avatar before it is bought",
+          "vo": "Every subject is an adventure map. Earn stars to unlock the next level... and a boss waits at the end."
+        },
+        {
+          "beat": 8,
+          "start": "0:51",
+          "end": "0:57",
+          "vo_id": 8,
+          "frame": "phone_frame",
+          "shots": [
+            {
+              "asset": "assets/video/phone/m05_quiz_battle.mp4",
+              "in_s": 1.5,
+              "out_s": 7.0
+            },
+            {
+              "asset": "assets/video/desktop/d03_battle.mp4",
+              "in_s": 6.5,
+              "out_s": 9.0,
+              "optional": true,
+              "note": "wrong-answer moment"
+            }
+          ],
+          "on_screen_text": "Quiz Battle",
+          "sfx": [
+            {
+              "file": "assets/audio/sfx/sfx_hit.wav",
+              "at": [
+                3.2,
+                6.5
+              ]
+            },
+            {
+              "file": "assets/audio/sfx/sfx_hurt.wav",
+              "at": "d03 wrong answer"
+            }
+          ],
+          "vo": "Then the lessons become games. Answer right to beat the monster."
+        },
+        {
+          "beat": 9,
+          "start": "0:57",
+          "end": "1:05",
+          "vo_id": 9,
+          "frame": "phone_frame",
+          "shots": [
+            {
+              "asset": "assets/video/phone/m06_balloon_pop.mp4",
+              "in_s": 3.0,
+              "out_s": 5.0
+            },
+            {
+              "asset": "assets/video/phone/m07_memory_match.mp4",
+              "in_s": 5.0,
+              "out_s": 7.0
+            },
+            {
+              "asset": "assets/video/phone/m08_sort_it.mp4",
+              "in_s": 4.5,
+              "out_s": 6.5
+            },
+            {
+              "asset": "assets/video/phone/m09_word_builder.mp4",
+              "in_s": 3.0,
+              "out_s": 5.5
+            }
+          ],
+          "on_screen_text": "Balloon Pop · Memory Match · Sort It · Word Builder",
+          "sfx": [
+            {
+              "file": "assets/audio/sfx/sfx_pop.wav",
+              "at": "balloon pop"
+            },
+            {
+              "file": "assets/audio/sfx/sfx_flip.wav",
+              "at": "card flips"
+            },
+            {
+              "file": "assets/audio/sfx/sfx_correct.wav",
+              "at": "sort drop and word complete"
+            }
+          ],
+          "vo": "Pop the right balloon. Match. Sort. Spell. Every wrong answer comes with an explanation... and comes back later, for practice."
+        },
+        {
+          "beat": 10,
+          "start": "1:05",
+          "end": "1:12",
+          "vo_id": 10,
+          "frame": "phone_frame",
+          "shots": [
+            {
+              "asset": "assets/video/phone/m05_quiz_battle.mp4",
+              "in_s": 17.0,
+              "out_s": 20.5
+            },
+            {
+              "asset": "assets/video/phone/m13_shop_badges.mp4",
+              "in_s": 1.5,
+              "out_s": 4.0
+            },
+            {
+              "asset": "assets/video/phone/m13_shop_badges.mp4",
+              "in_s": 5.0,
+              "out_s": 6.5
+            }
+          ],
+          "on_screen_text": "+XP · +coins · badges",
+          "sfx": [
+            {
+              "file": "assets/audio/sfx/sfx_win.wav",
+              "at": "confetti"
+            },
+            {
+              "file": "assets/audio/sfx/sfx_coin.wav",
+              "at": "purchase"
+            }
+          ],
+          "vo": "Right answers earn stars, coins and new characters. Amina saved up for a unicorn."
+        },
+        {
+          "beat": 11,
+          "start": "1:12",
+          "end": "1:25",
+          "vo_id": 11,
+          "frame": "phone_frame",
+          "shots": [
+            {
+              "asset": "assets/video/broll/B5.mp4",
+              "broll_id": "B5",
+              "description": "Tobi (~14) at a table, phone in hand, focused",
+              "status": "to_source (see brief/BROLL.md)"
+            },
+            {
+              "asset": "assets/video/phone/m11_exam_bece.mp4",
+              "in_s": 2.0,
+              "out_s": 8.0
+            },
+            {
+              "asset": "assets/video/phone/m11_exam_bece.mp4",
+              "in_s": 10.5,
+              "out_s": 12.0
+            },
+            {
+              "asset": "assets/video/phone/m11_exam_bece.mp4",
+              "in_s": 28.0,
+              "out_s": 32.0
+            },
+            {
+              "asset": "assets/video/phone/m11_exam_bece.mp4",
+              "in_s": 33.0,
+              "out_s": 36.0
+            }
+          ],
+          "on_screen_text": "Common Entrance · BECE · WAEC/NECO practice",
+          "sfx": [
+            {
+              "file": "assets/audio/sfx/sfx_tick.wav",
+              "at": "under the exam, looped quietly"
+            },
+            {
+              "file": "assets/audio/sfx/sfx_win.wav",
+              "at": "score appears"
+            }
+          ],
+          "note": "Do not use 16.5–27.5 s (fast-forward), unless as a deliberate time-lapse",
+          "vo": "Tobi writes BECE next year. He sits timed practice papers, sees his score straight away, and reviews every answer he got wrong."
+        },
+        {
+          "beat": 12,
+          "start": "1:25",
+          "end": "1:32",
+          "vo_id": 12,
+          "frame": "phone_frame",
+          "shots": [
+            {
+              "asset": "assets/video/phone/m12_offline.mp4",
+              "in_s": 0.0,
+              "out_s": 1.5
+            },
+            {
+              "asset": "assets/video/phone/m12_offline.mp4",
+              "in_s": 5.0,
+              "out_s": 6.5
+            },
+            {
+              "asset": "assets/video/phone/m12_offline.mp4",
+              "in_s": 11.0,
+              "out_s": 15.0
+            }
+          ],
+          "overlay": "assets/images/brand/badge_offline.png",
+          "on_screen_text": "📵 No internet. Still learning.",
+          "sfx": [
+            {
+              "file": "assets/audio/sfx/sfx_correct.wav",
+              "at": "answer at about 13 s"
+            }
+          ],
+          "music": "Drop to bass + percussion",
+          "vo": "And when the data runs out? It keeps working. Everything is saved on the phone."
+        },
+        {
+          "beat": 13,
+          "start": "1:32",
+          "end": "1:43",
+          "vo_id": 13,
+          "frame": "phone_frame",
+          "shots": [
+            {
+              "asset": "assets/video/broll/B6.mp4",
+              "broll_id": "B6",
+              "description": "Night: mum on the sofa, children asleep",
+              "status": "to_source (see brief/BROLL.md)"
+            },
+            {
+              "asset": "assets/video/phone/m14_parent_corner.mp4",
+              "in_s": 2.0,
+              "out_s": 7.0
+            },
+            {
+              "asset": "assets/video/phone/m14_parent_corner.mp4",
+              "in_s": 7.0,
+              "out_s": 9.0
+            },
+            {
+              "asset": "assets/video/phone/m14_parent_corner.mp4",
+              "in_s": 16.0,
+              "out_s": 17.5
+            }
+          ],
+          "on_screen_text": "Parents' corner · PIN protected",
+          "sfx": [
+            {
+              "file": "assets/audio/sfx/sfx_click.wav",
+              "at": "PIN taps, soft"
+            }
+          ],
+          "music": "Warm",
+          "optional_tag": "Demo data",
+          "vo": "At night, I open the parents' corner. I can see how long they learned, where they are strong, and the topics they need help with."
+        },
+        {
+          "beat": 14,
+          "start": "1:43",
+          "end": "1:50",
+          "vo_id": 14,
+          "shots": [
+            {
+              "asset": "assets/video/broll/B7.mp4",
+              "broll_id": "B7",
+              "description": "Morning: the girl shows mum her stars, both laugh; the boy walks to school",
+              "status": "to_source (see brief/BROLL.md)"
+            }
+          ],
+          "on_screen_text": null,
+          "sfx": [],
+          "music": "Swell",
+          "vo": "Now the lesson doesn't stop... when the data does."
+        },
+        {
+          "beat": 15,
+          "start": "1:50",
+          "end": "1:56",
+          "vo_id": 15,
+          "shots": [
+            {
+              "asset": "assets/images/brand/end_card_16x9.png",
+              "type": "image",
+              "motion": "hold"
+            }
+          ],
+          "on_screen_text": "Works offline · 7 games · 15 subjects · Parents see progress",
+          "sfx": [
+            {
+              "file": "assets/audio/sfx/sfx_levelup.wav",
+              "at": "card in"
+            }
+          ],
+          "music": "Button ending",
+          "vo": "EduPlay Naija. Play to learn."
+        }
+      ]
+    },
+    "short": {
+      "platform": "reels/tiktok/shorts",
+      "width": 1080,
+      "height": 1920,
+      "fps": 30,
+      "target_duration_s": 45,
+      "voiceover": "brief/voiceover_short.txt",
+      "captions": "burned in, max 2 lines, lower third above platform UI",
+      "beats": [
+        {
+          "beat": 1,
+          "start": "0:00",
+          "end": "0:03",
+          "vo_id": 1,
+          "shots": [
+            {
+              "asset": "assets/video/broll/B2.mp4",
+              "broll_id": "B2",
+              "description": "phone lights faces",
+              "status": "to_source (see brief/BROLL.md)"
+            },
+            {
+              "asset": "assets/video/broll/B3.mp4",
+              "broll_id": "B3",
+              "description": "page will not load",
+              "status": "to_source (see brief/BROLL.md)"
+            }
+          ],
+          "caption": "Data finished. Again. 😩",
+          "vo": "Data finished... again."
+        },
+        {
+          "beat": 2,
+          "start": "0:03",
+          "end": "0:06",
+          "vo_id": 2,
+          "shots": [
+            {
+              "asset": "assets/images/brand/title_card_9x16.png",
+              "type": "image",
+              "motion": "logo pop-in"
+            }
+          ],
+          "caption": "A classroom that works offline",
+          "vo": "Meet EduPlay Naija."
+        },
+        {
+          "beat": 3,
+          "start": "0:06",
+          "end": "0:15",
+          "vo_id": 3,
+          "shots": [
+            {
+              "asset": "assets/video/phone/m05_quiz_battle.mp4",
+              "in_s": 2.0,
+              "out_s": 7.0
+            },
+            {
+              "asset": "assets/video/phone/m05_quiz_battle.mp4",
+              "in_s": 16.0,
+              "out_s": 20.0
+            }
+          ],
+          "caption": "Quiz Battle ⚔️",
+          "vo": "Kids learn by playing. Battle monsters with right answers..."
+        },
+        {
+          "beat": 4,
+          "start": "0:15",
+          "end": "0:22",
+          "vo_id": 4,
+          "shots": [
+            {
+              "asset": "assets/video/phone/m06_balloon_pop.mp4",
+              "in_s": 3.0,
+              "out_s": 4.8
+            },
+            {
+              "asset": "assets/video/phone/m07_memory_match.mp4",
+              "in_s": 5.0,
+              "out_s": 6.8
+            },
+            {
+              "asset": "assets/video/phone/m08_sort_it.mp4",
+              "in_s": 4.5,
+              "out_s": 6.2
+            },
+            {
+              "asset": "assets/video/phone/m09_word_builder.mp4",
+              "in_s": 3.5,
+              "out_s": 5.5
+            }
+          ],
+          "caption": "7 games 🎮",
+          "vo": "...pop balloons, match cards, sort and spell."
+        },
+        {
+          "beat": 5,
+          "start": "0:22",
+          "end": "0:28",
+          "vo_id": 5,
+          "shots": [
+            {
+              "asset": "assets/video/phone/m03_class_levels.mp4",
+              "in_s": 4.5,
+              "out_s": 6.0
+            },
+            {
+              "asset": "assets/video/phone/m03_class_levels.mp4",
+              "in_s": 10.0,
+              "out_s": 12.0
+            },
+            {
+              "asset": "assets/video/phone/m03_class_levels.mp4",
+              "in_s": 17.5,
+              "out_s": 20.0
+            }
+          ],
+          "caption": "Basic 1 → SSS 3",
+          "vo": "Basic 1 all the way to S S S 3."
+        },
+        {
+          "beat": 6,
+          "start": "0:28",
+          "end": "0:33",
+          "vo_id": 6,
+          "shots": [
+            {
+              "asset": "assets/video/phone/m11_exam_bece.mp4",
+              "in_s": 4.0,
+              "out_s": 6.0
+            },
+            {
+              "asset": "assets/video/phone/m11_exam_bece.mp4",
+              "in_s": 29.5,
+              "out_s": 32.5
+            }
+          ],
+          "caption": "BECE · WAEC practice 📝",
+          "vo": "Practise BECE and WAEC papers."
+        },
+        {
+          "beat": 7,
+          "start": "0:33",
+          "end": "0:37",
+          "vo_id": 7,
+          "shots": [
+            {
+              "asset": "assets/video/phone/m12_offline.mp4",
+              "in_s": 11.0,
+              "out_s": 15.0
+            }
+          ],
+          "overlay": "assets/images/brand/badge_offline.png",
+          "caption": "📵 Works offline",
+          "vo": "No data? No problem."
+        },
+        {
+          "beat": 8,
+          "start": "0:37",
+          "end": "0:42",
+          "vo_id": 8,
+          "shots": [
+            {
+              "asset": "assets/video/phone/m14_parent_corner.mp4",
+              "in_s": 4.0,
+              "out_s": 9.0
+            }
+          ],
+          "caption": "Parents' corner 👨‍👩‍👧",
+          "vo": "And parents see the progress."
+        },
+        {
+          "beat": 9,
+          "start": "0:42",
+          "end": "0:45",
+          "vo_id": 9,
+          "shots": [
+            {
+              "asset": "assets/images/brand/end_card_9x16.png",
+              "type": "image",
+              "motion": "hold"
+            }
+          ],
+          "caption": null,
+          "vo": "EduPlay Naija. Play to learn."
+        }
+      ]
+    }
+  }
+}
