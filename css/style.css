@@ -406,3 +406,8 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
 .safety .btn { margin-top: 8px; }
 .code-box { font: 800 24px/1.2 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: 2px; background: var(--green-l); color: #066b38; border-radius: 12px; padding: 12px 14px; text-align: center; user-select: all; word-break: break-all; }
 .code-input { width: 100%; font: 700 20px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: 1px; text-transform: uppercase; padding: 12px; border: 2px solid #cfd8e3; border-radius: 12px; margin-top: 8px; }
+
+/* Result screen: next level */
+.unlocked { margin: 14px auto 0; display: inline-block; background: #fff8e1; border: 2px solid #f6b400; color: #5a4100; font-weight: 800; padding: 8px 14px; border-radius: 999px; animation: pop .5s ease-out both; animation-delay: .9s; }
+.next-hint { margin: 14px auto 0; max-width: 420px; font-weight: 700; color: #5b6475; }
+.next-btn { font-size: 18px; padding: 14px 22px; max-width: 100%; white-space: normal; }

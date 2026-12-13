@@ -36,7 +36,7 @@ export const AVATARS = [
 ];
 
 export const BADGES = [
-  { id: 'first', icon: '🎉', name: 'First Win', desc: 'Finish your first game' },
+  { id: 'first', icon: '🎉', name: 'First Game', desc: 'Finish your first game' },
   { id: 'perfect', icon: '💯', name: 'Perfect!', desc: 'Get every answer right in a game' },
   { id: 'three', icon: '🌟', name: 'Star Collector', desc: 'Earn 3 stars on a level' },
   { id: 'stars25', icon: '✨', name: '25 Stars', desc: 'Collect 25 stars' },

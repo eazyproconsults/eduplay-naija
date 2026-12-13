@@ -360,7 +360,8 @@ function playScreen(p, gid, sid, tid) {
         game: game.id, gameName: boss ? 'Boss Battle' : daily ? 'Daily Challenge' : game.name, grade: p.grade, correct: res.correct, total: res.total, ms: res.ms,
         perTopic: daily ? {} : res.perTopic, won: res.won, boss, daily, exam: res.exam, starKey,
       });
-      resultScreen(p, { game, s, res, rewards, back, again: location.hash, title, daily });
+      const next = !daily && !boss && tid !== 'all' ? nextStep(p, s, topic, res, rewards) : null;
+      resultScreen(p, { game, s, res, rewards, back, again: location.hash, title, daily, next });
     },
   };
   try {
@@ -373,7 +374,39 @@ function playScreen(p, gid, sid, tid) {
 
 function stageStart(g) { return g <= 6 ? 1 : g <= 9 ? 7 : 10; }
 
-function resultScreen(p, { game, s, res, rewards, back, again, title, daily }) {
+/**
+ * After a level: where the child can go next, and what to say about it.
+ * Returns { path, label, unlocked } when the next level (or the boss) is open, or { hint } when it is not yet.
+ */
+function nextStep(p, s, topic, res, rewards) {
+  const ts = topicsFor(s, p.grade);
+  const i = ts.findIndex((t) => t.id === topic.id);
+  if (i < 0) return null;
+  const free = !!store.getState().settings.freePlay;
+  const best = Math.max(rewards.stars, rewards.prevStars);
+  const firstStar = rewards.prevStars === 0 && rewards.stars >= 1;
+  if (best < 1 && !free) {
+    const need = Math.ceil(res.total * 0.5);
+    const hint = res.won === false
+      ? `Finish with at least one ❤️ left and get ${need} or more right to earn a ⭐ and unlock the next level.`
+      : `Get ${need} or more right out of ${res.total} (50%) to earn a ⭐ and unlock the next level.`;
+    return { hint };
+  }
+  if (i + 1 < ts.length) {
+    const t = ts[i + 1];
+    return { path: `/topic/${s.id}/${t.id}`, label: `Next level: ${t.title} ▶`, unlocked: firstStar && !free ? t.title : null };
+  }
+  // Last level of the map: the boss is next, once half the levels have a star.
+  if (!ts.some(hasQuestions)) return null;
+  const starred = ts.filter((t) => store.getStars(p, store.starKey(s.id, t.id, p.grade)) > 0).length;
+  const needed = Math.ceil(ts.length / 2);
+  if (free || starred >= needed) {
+    return { path: `/play/battle/${s.id}/boss`, label: 'Face the boss 🐲', unlocked: firstStar && !free && starred - 1 < needed ? 'the BOSS LEVEL' : null };
+  }
+  return { hint: `You reached the last level! Get a ⭐ on ${needed - starred} more level${needed - starred === 1 ? '' : 's'} to face the boss 🐲.` };
+}
+
+function resultScreen(p, { game, s, res, rewards, back, again, title, daily, next }) {
   const won = res.won !== false;
   const pct = rewards.pct;
   const trophy = res.exam ? (pct >= 50 ? '🎓' : '📘') : won ? (rewards.stars === 3 ? '🏆' : '🥳') : '💪';
@@ -396,8 +429,12 @@ function resultScreen(p, { game, s, res, rewards, back, again, title, daily }) {
         h('div.reward-row', h('div.reward', `+${rewards.xp} XP`), h('div.reward', `+${rewards.coins} 🪙`), h('div.reward', `⏱ ${fmtTime(res.ms)}`)),
         rewards.newBadges.length ? h('div', h('b', 'New badge!'), h('div.badges', { style: { justifyContent: 'center', marginTop: '8px' } },
           rewards.newBadges.map((b) => h('div.badge', h('span', b.icon), b.name)))) : null,
-        h('div.row', { style: { justifyContent: 'center', marginTop: '18px' } },
-          daily ? null : h('button.btn', { onclick: () => go(again.slice(1)) }, '🔁 Play again'),
+        next && next.unlocked ? h('div.unlocked', `🔓 New level unlocked: ${next.unlocked}!`) : null,
+        next && next.hint ? h('p.next-hint', next.hint) : null,
+        next && next.path ? h('div.row', { style: { justifyContent: 'center', marginTop: '18px' } },
+          h('button.btn.next-btn', { onclick: () => go(next.path) }, next.label)) : null,
+        h('div.row', { style: { justifyContent: 'center', marginTop: next && next.path ? '10px' : '18px' } },
+          daily ? null : h(`button.btn${next && next.path ? '.secondary' : ''}`, { onclick: () => go(again.slice(1)) }, '🔁 Play again'),
           h('button.btn.secondary', { onclick: () => go(back) }, daily ? 'Home' : 'Back'))),
       extra.review || null),
   );
