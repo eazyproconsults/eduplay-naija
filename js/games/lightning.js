@@ -6,16 +6,17 @@ import { questionBox, optionButtons, Tally } from './common.js';
 
 export default {
   id: 'lightning', name: 'Lightning Round', icon: '⚡', color: '#f6b400',
-  desc: '60 seconds on the clock. Every right answer adds 2 seconds!',
+  desc: 'Race the clock: 60 seconds (more on Easy). Every right answer adds 2 seconds!',
   kind: 'questions',
 
   start(root, ctx) {
     const qs = ctx.questions(40);
     const tally = new Tally(ctx.subject.id, ctx.profile);
     const t0 = performance.now();
-    let timeLeft = 60; let i = 0; let streak = 0; let over = false;
+    const START = Math.round(60 * ctx.level.time); // 84 s easy, 60 s medium, 45 s hard
+    let timeLeft = START; let i = 0; let streak = 0; let over = false;
 
-    const clock = h('span.chip.dark', '⏱ 60');
+    const clock = h('span.chip.dark', '⏱ ' + START);
     const scoreEl = h('span.chip.dark', '✅ 0');
     const streakEl = h('span.chip.dark', '');
     const bar = h('div.timer', h('i', { style: { width: '100%' } }));
@@ -28,7 +29,7 @@ export default {
     const tick = setInterval(() => {
       timeLeft = Math.max(0, timeLeft - 0.1);
       clock.textContent = '⏱ ' + Math.ceil(timeLeft);
-      bar.firstChild.style.width = Math.min(100, (timeLeft / 60) * 100) + '%';
+      bar.firstChild.style.width = Math.min(100, (timeLeft / START) * 100) + '%';
       bar.classList.toggle('low', timeLeft < 10);
       if (timeLeft <= 0) end();
     }, 100);
@@ -38,9 +39,9 @@ export default {
       if (over) return; over = true;
       clearInterval(tick); keyHandler = null;
       body.innerHTML = '';
-      body.append(h('div.question', "⏰ Time's up!"));
+      body.append(h('div.question', i >= qs.length && timeLeft > 0 ? '🏁 You answered every question!' : "⏰ Time's up!"));
       await sleep(900);
-      ctx.finish({ correct: tally.correct, total: tally.total, perTopic: tally.perTopic, ms: performance.now() - t0, won: tally.correct >= 8, note: `${tally.correct} right in 60 seconds` });
+      ctx.finish({ correct: tally.correct, total: tally.total, perTopic: tally.perTopic, ms: performance.now() - t0, won: tally.correct >= Math.min(8, Math.ceil(qs.length * 0.6)), note: `${tally.correct} right in ${Math.round((performance.now() - t0) / 1000)} seconds` });
     };
 
     const next = () => {

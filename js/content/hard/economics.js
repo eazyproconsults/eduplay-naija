@@ -1,0 +1,43 @@
+// Harder Economics questions (SSCE level; Medium and Hard levels).
+export default {
+  basics: [
+    ['As a consumer takes more units of a good, the extra satisfaction from each additional unit falls. This is the law of…', ['diminishing marginal utility', 'demand', 'supply', 'comparative advantage'], ''],
+    ['The reward for entrepreneurship is…', ['profit', 'rent', 'interest', 'wages'], ''],
+    ['The reward for labour is…', ['wages', 'profit', 'rent', 'interest'], ''],
+    ['Splitting production into small tasks done by different workers is…', ['division of labour', 'opportunity cost', 'scale of preference', 'mixed economy'], 'Adam Smith described it using a pin factory.'],
+    ['An economic system in which private individuals own and control resources and prices are set by the market is…', ['Capitalism (free market)', 'Socialism', 'Communism', 'Feudalism'], ''],
+    ['The total output of a firm divided by the number of workers is the…', ['average product', 'marginal product', 'total product', 'fixed cost'], ''],
+    ['Economics is described as a social science because it studies…', ['human behaviour in using scarce resources', 'chemical reactions', 'plants and animals', 'rocks and soil'], ''],
+    ['Who defined economics as “the science which studies human behaviour as a relationship between ends and scarce means which have alternative uses”?', ['Lionel Robbins', 'Adam Smith', 'Alfred Marshall', 'John Maynard Keynes'], ''],
+  ],
+  demand: [
+    ['When price rises from ₦10 to ₦12, quantity demanded falls from 100 to 80. What is the price elasticity of demand?', ['1', '0.5', '2', '20'], '% change in Qd = 20%; % change in P = 20%; 20 ÷ 20 = 1 (unitary).'],
+    ['Goods for which demand FALLS as income rises are…', ['inferior goods', 'normal goods', 'luxury goods', 'complementary goods'], ''],
+    ['Goods bought more when their price rises, to show off wealth, are called…', ['Veblen (ostentatious) goods', 'Giffen goods', 'inferior goods', 'free goods'], ''],
+    ['A rise in the price of petrol will most likely reduce the demand for…', ['cars (a complement)', 'bicycles', 'bus rides', 'walking shoes'], ''],
+    ['A government subsidy to farmers will shift the supply curve of food…', ['to the right (increase supply)', 'to the left', 'not at all', 'upward only'], ''],
+    ['When demand is perfectly inelastic, the demand curve is…', ['vertical', 'horizontal', 'downward sloping', 'upward sloping'], ''],
+    ['A minimum price set ABOVE the equilibrium price leads to…', ['a surplus', 'a shortage', 'no change', 'a black market for buyers'], ''],
+    ['If supply increases while demand stays the same, the equilibrium price will…', ['fall', 'rise', 'stay the same', 'double'], ''],
+  ],
+  national: [
+    ['The total value of all final goods and services produced within a country in a year is…', ['Gross Domestic Product (GDP)', 'Net National Product', 'Per capita income', 'Balance of trade'], ''],
+    ['Per capita income is national income divided by…', ['population', 'exports', 'inflation', 'number of firms'], ''],
+    ['GNP = GDP + …', ['net income from abroad', 'depreciation', 'taxes', 'imports'], ''],
+    ['Inflation caused by too much money chasing too few goods is…', ['demand-pull inflation', 'cost-push inflation', 'deflation', 'stagflation'], ''],
+    ['Inflation caused by rising costs of production, like higher fuel prices, is…', ['cost-push inflation', 'demand-pull inflation', 'hyperinflation only', 'deflation'], ''],
+    ['To reduce inflation, the Central Bank is most likely to…', ['raise the interest rate (monetary policy rate)', 'print more money', 'lower taxes', 'reduce reserve requirements'], ''],
+    ['A tax that takes a higher percentage from people with higher incomes is…', ['progressive', 'regressive', 'proportional', 'indirect'], ''],
+    ['Commercial banks create credit mainly by…', ['lending out part of the deposits they receive', 'printing money', 'collecting taxes', 'selling goods'], ''],
+  ],
+  nigeria: [
+    ['The Structural Adjustment Programme (SAP) was introduced in Nigeria in…', ['1986', '1960', '1999', '1975'], 'It was introduced under General Ibrahim Babangida.'],
+    ['OPEC stands for…', ['Organization of the Petroleum Exporting Countries', 'Oil Producers’ Economic Council', 'Organisation of Petrol Exporting Companies', 'Official Petroleum Export Committee'], ''],
+    ['The Nigerian Stock Exchange (now NGX) began as the Lagos Stock Exchange in…', ['1960', '1914', '1999', '1985'], ''],
+    ['The difference between the value of a country’s visible exports and visible imports is its…', ['balance of trade', 'balance of payments', 'national debt', 'GDP'], ''],
+    ['A policy that encourages producing at home goods that were once imported is…', ['import substitution', 'export promotion', 'devaluation', 'privatisation'], ''],
+    ['Reducing the value of the naira against other currencies by the government is called…', ['devaluation', 'revaluation', 'inflation', 'privatisation'], ''],
+    ['Which of these is a major cause of unemployment in Nigeria?', ['Rapid population growth and few industries', 'Too many factories', 'Too much capital', 'Low school enrolment only'], ''],
+    ['The African Continental Free Trade Area (AfCFTA) agreement mainly aims to…', ['create a single market for goods and services across Africa', 'create a single African army', 'print one currency immediately', 'stop all imports'], ''],
+  ],
+};

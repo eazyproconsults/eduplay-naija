@@ -95,8 +95,8 @@ export function createProfile({ name, avatar, grade }) {
     id: 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
     name, avatar, grade, xp: 0, coins: 50, created: Date.now(),
     owned: [avatar], stars: {}, subj: {}, topics: {}, sessions: [], exams: [],
-    badges: [], streak: { last: null, count: 0 }, daily: { date: null }, wrong: {}, timeMs: 0,
-    anonId: randomId(),
+    badges: [], streak: { last: null, count: 0 }, daily: { date: null }, wrong: {}, seen: {}, timeMs: 0,
+    level: 'medium', anonId: randomId(),
   };
   state.profiles.push(p);
   state.activeId = p.id;
@@ -124,7 +124,7 @@ export function deleteProfile(id) {
 export function resetProfile(id) {
   const p = state.profiles.find((x) => x.id === id);
   if (!p) return;
-  Object.assign(p, { xp: 0, coins: 50, stars: {}, subj: {}, topics: {}, sessions: [], exams: [], badges: [], streak: { last: null, count: 0 }, daily: { date: null }, wrong: {}, timeMs: 0, owned: [p.avatar] });
+  Object.assign(p, { xp: 0, coins: 50, stars: {}, subj: {}, topics: {}, sessions: [], exams: [], badges: [], streak: { last: null, count: 0 }, daily: { date: null }, wrong: {}, seen: {}, timeMs: 0, owned: [p.avatar] });
   save();
 }
 
@@ -169,6 +169,10 @@ function foldIn(target, other) {
   union('exams', (x) => `${x.t}|${x.subject}`, 50);
   for (const [k, v] of Object.entries(other.stars || {})) {
     if (v > ((target.stars ||= {})[k] || 0)) { target.stars[k] = v; changed = true; }
+  }
+  // Questions answered right on either phone: keep the latest time for each.
+  for (const [k, v] of Object.entries(other.seen || {})) {
+    if (v > ((target.seen ||= {})[k] || 0)) { target.seen[k] = v; changed = true; }
   }
   for (const key of ['badges', 'owned']) {
     const add = (other[key] || []).filter((x) => !(target[key] || []).includes(x));
@@ -235,10 +239,17 @@ export function starsFor(pct) {
 
 // Wrong answers are remembered so they come back for more practice.
 export const qKey = (subject, topic, prompt) => `${subject}/${topic}#${hash(prompt)}`;
+// Questions answered right are remembered too (time in seconds), so they are asked again only after
+// the questions the child has not mastered yet.
+const SEEN_MAX = 3000;
 export function markAnswer(p, key, correct) {
   if (!p) return;
   if (correct) {
     if (p.wrong[key]) { p.wrong[key]--; if (p.wrong[key] <= 0) delete p.wrong[key]; }
+    const seen = (p.seen ||= {});
+    seen[key] = Math.floor(Date.now() / 1000);
+    const keys = Object.keys(seen);
+    if (keys.length > SEEN_MAX) keys.sort((a, b) => seen[a] - seen[b]).slice(0, keys.length - SEEN_MAX + 300).forEach((k) => delete seen[k]);
   } else {
     p.wrong[key] = Math.min(3, (p.wrong[key] || 0) + 1);
   }
@@ -280,13 +291,14 @@ export function recordGame(p, r) {
     if (out.stars > out.prevStars) p.stars[r.starKey] = out.stars;
   }
 
-  out.xp = r.correct * 10 + (out.stars * 15) + (r.won ? 20 : 0) + (r.boss && r.won ? 50 : 0);
-  out.coins = Math.round(r.correct * 2 + Math.max(0, out.stars - out.prevStars) * 10 + (r.boss && r.won ? 40 : 0) + (r.daily ? 30 : 0));
+  const bonus = r.level === 'hard' ? 1.5 : 1; // hard level earns more
+  out.xp = Math.round((r.correct * 10 + (out.stars * 15) + (r.won ? 20 : 0) + (r.boss && r.won ? 50 : 0)) * bonus);
+  out.coins = Math.round((r.correct * 2 + Math.max(0, out.stars - out.prevStars) * 10 + (r.boss && r.won ? 40 : 0) + (r.daily ? 30 : 0)) * bonus);
   p.xp += out.xp;
   p.coins += out.coins;
   out.levelUp = levelFromXp(p.xp) > lvlBefore;
 
-  p.sessions.unshift({ t: Date.now(), subject: r.subject, topic: r.topicTitle, game: r.gameName, correct: r.correct, total: r.total, ms: r.ms, grade: r.grade });
+  p.sessions.unshift({ t: Date.now(), subject: r.subject, topic: r.topicTitle, game: r.gameName, correct: r.correct, total: r.total, ms: r.ms, grade: r.grade, level: r.level });
   p.sessions = p.sessions.slice(0, 200);
   if (r.exam) {
     p.exams.unshift({ t: Date.now(), subject: r.subject, pct, grade: r.grade, label: r.exam, total: r.total });
@@ -313,7 +325,7 @@ export function recordGame(p, r) {
   track('game_end', {
     player: anonOf(p), grade: r.grade, subject: r.subject, topic: r.topic || null, game: r.game,
     mode: r.exam ? 'exam' : r.daily ? 'daily' : r.boss ? 'boss' : r.topic === 'all' ? 'all' : 'topic',
-    correct: r.correct, total: r.total, ms: Math.round(r.ms || 0), won: r.won !== false, stars: out.stars,
+    correct: r.correct, total: r.total, ms: Math.round(r.ms || 0), won: r.won !== false, stars: out.stars, level: r.level || null,
   });
   return out;
 }

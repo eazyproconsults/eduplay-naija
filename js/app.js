@@ -5,7 +5,7 @@ import { confetti } from './fx.js';
 import * as store from './store.js';
 import { CLASSES, STAGES, AVATARS, BADGES, classInfo } from './store.js';
 import { SUBJECTS, subjectById } from './content/index.js';
-import { topicsFor, subjectCovers, hasQuestions, hasPairs, hasGroups, hasWords, buildQuestions, pairsFor, groupsFor, wordsFor } from './engine.js';
+import { topicsFor, subjectCovers, hasQuestions, hasPairs, hasGroups, hasWords, buildQuestions, pairsFor, groupsFor, wordsFor, LEVELS, levelOf } from './engine.js';
 import battle from './games/battle.js';
 import balloon from './games/balloon.js';
 import memory from './games/memory.js';
@@ -251,6 +251,7 @@ function subjectScreen(p, sid) {
     topbar(`${s.icon} ${s.name}`, '/home', [coinsChip(p)]),
     h('div.page',
       h('p.muted', { style: { marginTop: 0 } }, `${classInfo(p.grade).label} · ${ts.length} levels. ${s.note || ''}`),
+      hasQ ? levelPicker(p) : null,
       hasQ ? h('div.row', { style: { marginBottom: '14px' } },
         h('button.btn.gold.small', { onclick: () => go(`/play/exam/${s.id}/all`) }, `📝 ${info.label}`),
         h('button.btn.blue.small', { onclick: () => go(`/play/lightning/${s.id}/all`) }, '⚡ Lightning round (all topics)')) : null,
@@ -269,6 +270,23 @@ function subjectScreen(p, sid) {
     }
     svg.innerHTML = `<path d="${d}" fill="none" stroke="#fff" stroke-width="14" stroke-linecap="round" opacity=".7"/><path d="${d}" fill="none" stroke="#c08a4a" stroke-width="5" stroke-dasharray="2 14" stroke-linecap="round"/>`;
   });
+}
+
+// ---------------- difficulty ----------------
+/** Easy / Medium / Hard switch. The choice is saved on the player and used by every quiz game. */
+function levelPicker(p) {
+  const note = h('div.muted.level-note');
+  const btns = Object.values(LEVELS).map((L) => h('button.level-btn', {
+    type: 'button', 'aria-pressed': 'false', 'data-level': L.id,
+    onclick: () => { store.updateProfile(p.id, { level: L.id }); paint(); },
+  }, `${L.icon} ${L.name}`));
+  const paint = () => {
+    const cur = levelOf(p);
+    btns.forEach((b) => { const on = b.dataset.level === cur.id; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
+    note.textContent = cur.note;
+  };
+  paint();
+  return h('div.card.level-card', h('div.level-row', h('b', 'Difficulty'), h('div.level-btns', { role: 'group', 'aria-label': 'Difficulty' }, btns)), note);
 }
 
 // ---------------- topic: choose a game ----------------
@@ -302,6 +320,7 @@ function topicScreen(p, sid, tid) {
           acc ? h('div.muted', { style: { fontSize: '13px' } }, `Your accuracy: ${Math.round((acc.correct / acc.total) * 100)}% (${acc.total} answers)`) : null),
         h('div', { style: { fontSize: '24px' } }, '⭐'.repeat(st) + '☆'.repeat(3 - st))),
       t.learn ? h('div.card', { style: { marginTop: '12px', background: '#fffbea' } }, h('b', '📖 Quick lesson'), h('p', { style: { margin: '6px 0 0' } }, t.learn)) : null,
+      hasQuestions(t) ? levelPicker(p) : null,
       h('div.section-title', 'Choose a game'),
       h('div.game-pick', games.map((g) => h('button.tile', { style: { background: g.color, color: g.id === 'lightning' ? '#3b2a00' : '#fff' }, onclick: () => go(`/play/${g.id}/${s.id}/${t.id}`) },
         h('div.ico', g.icon), h('div', h('div.name', g.name), h('div.sub', g.desc))))),
@@ -312,7 +331,7 @@ function topicScreen(p, sid, tid) {
 // ---------------- play ----------------
 function dailySubject(p) {
   const topics = [];
-  for (const s of SUBJECTS) for (const t of topicsFor(s, p.grade)) if (hasQuestions(t)) topics.push({ ...t, id: `${s.id}.${t.id}`, title: `${s.name}: ${t.title}` });
+  for (const s of SUBJECTS) for (const t of topicsFor(s, p.grade)) if (hasQuestions(t)) topics.push({ ...t, id: `${s.id}.${t.id}`, title: `${s.name}: ${t.title}`, ks: s.id, kt: t.id });
   return { id: 'daily', name: 'Daily Challenge', icon: '🎁', color: '#7c4dff', topics: topics.map((t) => ({ ...t, grades: [p.grade, p.grade] })) };
 }
 
@@ -340,11 +359,12 @@ function playScreen(p, gid, sid, tid) {
   }
   topic = topic || topics[0];
   const root = h('div');
-  screen(topbar(title, back, [h('span.chip', game.name)]), root);
+  const L = levelOf(p);
+  screen(topbar(title, back, [h('span.chip', game.kind === 'questions' || game.kind === 'exam' ? `${L.icon} ${L.name}` : game.name)]), root);
   let done = false;
 
   const ctx = {
-    subject: s, topic, topics, grade: p.grade, profile: p, boss: boss || daily,
+    subject: s, topic, topics, grade: p.grade, profile: p, boss: boss || daily, level: L,
     questions: (n, o) => buildQuestions(s, topics, p.grade, n, p, o),
     pairs: (n) => pairsFor(topics, n),
     groups: (n) => groupsFor(topic, n),
@@ -359,6 +379,7 @@ function playScreen(p, gid, sid, tid) {
         subject: s.id, topic: daily ? 'mixed' : tid, topicTitle: daily ? 'Mixed subjects' : boss ? 'Boss level' : tid === 'all' ? 'All topics' : topic.title,
         game: game.id, gameName: boss ? 'Boss Battle' : daily ? 'Daily Challenge' : game.name, grade: p.grade, correct: res.correct, total: res.total, ms: res.ms,
         perTopic: daily ? {} : res.perTopic, won: res.won, boss, daily, exam: res.exam, starKey,
+        level: game.kind === 'questions' || game.kind === 'exam' ? L.id : null,
       });
       const next = !daily && !boss && tid !== 'all' ? nextStep(p, s, topic, res, rewards) : null;
       resultScreen(p, { game, s, res, rewards, back, again: location.hash, title, daily, next });

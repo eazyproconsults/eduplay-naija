@@ -32,7 +32,7 @@ export default {
 
   start(root, ctx) {
     const info = examInfo(ctx.grade);
-    const qs = ctx.questions(info.n);
+    const qs = ctx.questions(info.n, { keepOptions: true }); // real papers always have 4 options
     const picks = new Array(qs.length).fill(null);
     const flags = new Array(qs.length).fill(false);
     const t0 = performance.now();

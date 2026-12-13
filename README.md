@@ -24,7 +24,7 @@ No account, no server and no data leaves the device: everything is saved in the 
 |---|---|
 | ⚔️ **Quiz Battle** | Answer questions to attack a monster. Build combos, keep your 3 hearts and win the fight. Each subject has a **boss battle**. |
 | 🎈 **Balloon Pop** | Pop the balloon with the right answer before it floats away. |
-| ⚡ **Lightning Round** | 60 seconds on the clock. Right answers add time and wrong ones take it away. |
+| ⚡ **Lightning Round** | 60 seconds on the clock (84 on Easy, 45 on Hard). Right answers add time and wrong ones take it away. |
 | 🃏 **Memory Match** | Flip cards to match terms with their meanings. |
 | 🗂️ **Sort It** | Drag (or tap) each item into the right group. |
 | 🔤 **Word Builder** | Build the word from letter tiles using the clue. |
@@ -35,6 +35,12 @@ No account, no server and no data leaves the device: everything is saved in the 
 - **Adventure map** for every subject. Earn ⭐ stars to unlock the next level and the boss.
 - **XP, levels, coins and a character shop**: spend coins on new characters.
 - **12 badges** and a **daily challenge** (mixed subjects) with a streak counter 🔥.
+- **Three difficulty levels** (on every topic page), saved for each player:
+  - 🟢 **Easy**: 3 answer choices, more time, an extra heart.
+  - 🟡 **Medium**: 4 choices, with harder questions mixed in.
+  - 🔴 **Hard**: the toughest questions first, less time, and 1.5× coins and XP.
+  Maths questions get bigger numbers and extra steps on Hard.
+- **No repeats**: a question never appears twice in one game. Questions a child already got right wait until the fresh ones are used up.
 - **Spaced review**: questions a child got wrong come back in later games.
 - Every answer has a short **explanation**, and every topic has a **quick lesson**.
 - Sound effects, confetti and animations, all built in so they work offline.
@@ -77,12 +83,14 @@ Each subject is one file in `js/content/`. A topic looks like this:
   id: 'fractions', title: 'Fractions', icon: '🍕', grades: [3, 6],   // 1–6 Basic, 7–9 JSS, 10–12 SSS
   learn: 'Short lesson text…',
   q: [ ['Question?', ['correct answer', 'wrong', 'wrong', 'wrong'], 'Explanation'] ],  // first option is correct; options are shuffled
-  gen(grade) { return { q: 'Question?', a: 42, w: [41, 43, 24], e: 'Explanation' }; },     // optional generator
+  gen(grade, level) { return { q: 'Question?', a: 42, w: [41, 43, 24], e: 'Explanation' }; },  // optional generator; level is 1 easy, 2 medium, 3 hard
   pairs: [['term', 'meaning']],              // Memory Match
   groups: { 'Group A': ['item', …], … },     // Sort It
   words: [['WORD', 'clue']],                 // Word Builder
 }
 ```
+
+Harder questions for the Medium and Hard levels go in `js/content/hard/<subject>.js`, keyed by topic id, in the same format as `q`.
 
 Then run the checker:
 

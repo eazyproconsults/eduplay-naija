@@ -1,0 +1,40 @@
+// Harder Civic Education questions (SSCE level; Medium and Hard levels).
+export default {
+  citizenship: [
+    ['Under the 1999 Constitution, how many ways are there of becoming a Nigerian citizen?', ['3: by birth, registration and naturalisation', '2: by birth and marriage', '4: by birth, marriage, work and naturalisation', '1: by birth only'], ''],
+    ['A foreign woman married to a Nigerian man may become a citizen by…', ['registration', 'naturalisation only', 'birth', 'voting'], ''],
+    ['Holding the citizenship of two countries at the same time is…', ['dual citizenship', 'naturalisation', 'deportation', 'statelessness'], ''],
+    ['The NYSC scheme was established in…', ['1973', '1960', '1999', '1985'], 'It was set up after the Civil War to promote national unity.'],
+    ['Which of these is a right of a citizen?', ['Right to vote and be voted for', 'Paying taxes', 'Obeying the law', 'Defending the nation'], ''],
+    ['A citizen who shows loyalty, obeys laws and takes part in community life is a…', ['good (responsible) citizen', 'foreigner', 'refugee', 'stateless person'], ''],
+    ['Taking away a person’s citizenship is called…', ['deprivation (renunciation if voluntary)', 'naturalisation', 'registration', 'franchise'], ''],
+  ],
+  rights: [
+    ['Which of these is a feature of the rule of law?', ['Supremacy of the law', 'Rule by decree', 'Detention without trial', 'Arbitrary power'], ''],
+    ['An order of court requiring a detained person to be brought before it is…', ['habeas corpus', 'injunction', 'mandamus', 'certiorari'], ''],
+    ['Which of these limits the rule of law?', ['State of emergency', 'Free press', 'Independent judiciary', 'Fair hearing'], ''],
+    ['The National Human Rights Commission was established in…', ['1995', '1960', '2010', '1979'], ''],
+    ['Rights such as freedom of expression and the right to vote are…', ['civil and political rights', 'economic rights only', 'cultural rights only', 'environmental rights'], ''],
+    ['Which organisation was created in 1945 partly to protect human rights worldwide?', ['United Nations', 'ECOWAS', 'African Union', 'OPEC'], ''],
+    ['The African Charter on Human and Peoples’ Rights is also known as the…', ['Banjul Charter', 'Lagos Charter', 'Abuja Treaty', 'Addis Charter'], ''],
+    ['Judges in Nigeria are protected from political pressure so that the judiciary is…', ['independent', 'partisan', 'temporary', 'elected'], ''],
+  ],
+  vices: [
+    ['Which law created the EFCC?', ['The EFCC (Establishment) Act', 'The Child Rights Act', 'The Electoral Act', 'The Cybercrimes Act'], ''],
+    ['Making money look legitimate when it came from crime is called…', ['money laundering', 'tax evasion', 'insurance', 'investment'], ''],
+    ['Which law (2015) made online fraud and cyberstalking punishable in Nigeria?', ['Cybercrimes (Prohibition, Prevention, etc.) Act', 'Child Rights Act', 'Land Use Act', 'Electoral Act'], ''],
+    ['Which is a long-term effect of drug abuse?', ['Mental illness and organ damage', 'Better memory', 'Stronger bones', 'Higher grades'], ''],
+    ['Code of Conduct Bureau requires public officers to…', ['declare their assets', 'pay no taxes', 'own foreign accounts', 'avoid elections'], ''],
+    ['A whistle-blower is a person who…', ['reports wrongdoing to the authorities', 'referees football matches', 'takes bribes', 'hides corruption'], ''],
+    ['Forcing children to work instead of going to school is…', ['child labour', 'apprenticeship', 'scholarship', 'internship'], ''],
+  ],
+  heritage: [
+    ['The Sukur Cultural Landscape was listed as a UNESCO World Heritage Site in…', ['1999', '1960', '2005', '1975'], 'It was the first site in Nigeria on the list.'],
+    ['The Osun-Osogbo Sacred Grove was listed as a UNESCO World Heritage Site in…', ['2005', '1999', '1960', '2015'], ''],
+    ['The Kano city walls and the ancient Kurmi Market are associated with…', ['Kano State', 'Oyo State', 'Rivers State', 'Plateau State'], ''],
+    ['Which Nigerian art was used as the emblem of FESTAC ’77?', ['The ivory mask of Queen Idia', 'A Nok head', 'An Ife bronze', 'An Igbo-Ukwu pot'], ''],
+    ['Where is the Mambilla Plateau, famous for tea and its cool climate?', ['Taraba State', 'Plateau State', 'Ogun State', 'Kano State'], ''],
+    ['The Ogbunike Caves, a popular heritage site, are in…', ['Anambra State', 'Osun State', 'Kebbi State', 'Cross River State'], ''],
+    ['Preserving our heritage helps a nation to…', ['keep its identity and attract tourism', 'stop all development', 'reduce education', 'remove culture'], ''],
+  ],
+};

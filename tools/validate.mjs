@@ -28,10 +28,10 @@ for (const s of SUBJECTS) {
     let usable = 0;
     if (t.gen) {
       usable++;
-      for (let g = t.grades[0]; g <= t.grades[1]; g++) {
-        for (let i = 0; i < 1500; i++) {
+      for (let g = t.grades[0]; g <= t.grades[1]; g++) for (const lv of [1, 2, 3]) {
+        for (let i = 0; i < 600; i++) {
           let q;
-          try { q = t.gen(g); } catch (e) { err(at, `gen(${g}) threw ${e.message}`); break; }
+          try { q = t.gen(g, lv); } catch (e) { err(at, `gen(${g}, ${lv}) threw ${e.message}`); break; }
           genCount++;
           const opts = [String(q.a), ...q.w.map(String)];
           if (!q.q || typeof q.q !== 'string') { err(at, `gen(${g}) no prompt`); break; }
@@ -43,7 +43,9 @@ for (const s of SUBJECTS) {
         }
       }
     }
-    for (const item of t.q || []) {
+    if (t.hard && !Array.isArray(t.hard)) err(at, 'hard must be a list of questions');
+    if ((t.q || []).length && !(t.hard || []).length) warn.push(`${at}: no hard questions`);
+    for (const item of [...(t.q || []), ...(t.hard || [])]) {
       staticCount++;
       const [p, opts, ex] = item;
       if (typeof p !== 'string' || !p.trim()) err(at, 'empty prompt');
@@ -57,7 +59,7 @@ for (const s of SUBJECTS) {
       if (ex != null && typeof ex !== 'string') err(at, `explanation must be text: ${p}`);
       if (item.length > 3) err(at, `too many fields: ${p}`);
     }
-    const prompts = (t.q || []).map((x) => `${x[0]} → ${x[1] && x[1][0]}`);
+    const prompts = [...(t.q || []), ...(t.hard || [])].map((x) => `${x[0]} → ${x[1] && x[1][0]}`);
     const dupP = prompts.filter((x, i) => prompts.indexOf(x) !== i);
     if (dupP.length) err(at, `duplicate prompts: ${dupP.join(' / ')}`);
     if ((t.q || []).length >= 4) usable++;

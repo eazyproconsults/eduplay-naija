@@ -197,7 +197,8 @@ label { font-weight: 800; display: block; margin: 12px 0 6px; }
   display: grid; place-items: center; white-space: pre-line;
 }
 .question .big { font-size: 34px; letter-spacing: 2px; }
-.options { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+.options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+.opt > span:last-child { min-width: 0; overflow-wrap: anywhere; }
 .options.single { grid-template-columns: 1fr; }
 .opt {
   border: 0; border-radius: 16px; padding: 14px 12px; font-size: 18px; font-weight: 800; cursor: pointer;
@@ -411,3 +412,11 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
 .unlocked { margin: 14px auto 0; display: inline-block; background: #fff8e1; border: 2px solid #f6b400; color: #5a4100; font-weight: 800; padding: 8px 14px; border-radius: 999px; animation: pop .5s ease-out both; animation-delay: .9s; }
 .next-hint { margin: 14px auto 0; max-width: 420px; font-weight: 700; color: #5b6475; }
 .next-btn { font-size: 18px; padding: 14px 22px; max-width: 100%; white-space: normal; }
+
+/* Difficulty picker */
+.level-card { margin-top: 12px; }
+.level-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.level-btns { display: flex; gap: 6px; flex: 1; min-width: 230px; }
+.level-btn { flex: 1; border: 2px solid #e2e5ee; background: #fff; border-radius: 12px; padding: 9px 4px; font: inherit; font-size: 14px; white-space: nowrap; font-weight: 700; cursor: pointer; color: #333; }
+.level-btn.on { border-color: #2f6fed; background: #eaf1ff; color: #1d4fc4; box-shadow: 0 2px 0 #2f6fed33; }
+.level-note { font-size: 13px; margin-top: 6px; }

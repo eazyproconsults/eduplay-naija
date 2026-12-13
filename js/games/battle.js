@@ -17,10 +17,13 @@ export default {
   start(root, ctx) {
     const { grade, profile } = ctx;
     const boss = !!ctx.boss;
+    const L = ctx.level;
     const qs = ctx.questions(boss ? 24 : 18);
     const [mIcon, mName] = boss ? ['🐲', 'BOSS: ' + pick(['King Kpokpogri', 'The Exam Dragon', 'Lord Lazybones'])] : pick(MONSTERS);
-    const maxHp = boss ? 120 : 80;
-    let hp = maxHp; let lives = 3; let combo = 0; let i = 0;
+    // A topic with few questions gets a weaker monster, so it can always be beaten without repeats.
+    const maxHp = Math.min(boss ? 120 : 80, Math.max(30, Math.floor(qs.length * 0.6) * 10));
+    const maxLives = L.hearts;
+    let hp = maxHp; let lives = maxLives; let combo = 0; let i = 0;
     const tally = new Tally(ctx.subject.id, profile);
     const t0 = performance.now();
 
@@ -33,7 +36,7 @@ export default {
       h('div.fighter.hero', h('div.hp', heroHp), heroSprite, h('div.nm', profile.name)),
       h('div.fighter.enemy', h('div.hp', enemyHp), enemySprite, h('div.nm', mName)),
       comboEl);
-    const heartsEl = h('span.hearts', hearts(lives, 3));
+    const heartsEl = h('span.hearts', hearts(lives, maxLives));
     const counter = h('span.chip.dark');
     const timer = timerBar();
     const body = h('div');
@@ -65,7 +68,7 @@ export default {
       const opts = optionButtons(q, (pick) => answer(q, pick, opts));
       keyHandler = opts.keyHandler;
       body.append(questionBox(q), opts);
-      timer.run(secondsFor(grade, boss ? 5 : 0) * 1000, () => answer(q, null, opts));
+      timer.run(secondsFor(grade, boss ? 5 : 0) * L.time * 1000, () => answer(q, null, opts));
     };
 
     const answer = async (q, picked, opts) => {
@@ -103,8 +106,8 @@ export default {
         sfx.hurt();
         heroSprite.classList.add('hit');
         floatText(picked == null ? '⏰ Too slow!' : '-1 ❤️', 'left');
-        heartsEl.textContent = hearts(lives, 3);
-        heroHp.style.width = (lives / 3) * 100 + '%';
+        heartsEl.textContent = hearts(lives, maxLives);
+        heroHp.style.width = (lives / maxLives) * 100 + '%';
         await sleep(400);
         enemySprite.classList.remove('attack-l'); heroSprite.classList.remove('hit');
         body.append(explainBox(q, false), h('div.center', { style: { marginTop: '12px' } },

@@ -16,11 +16,12 @@ export default {
     const ROUNDS = 10;
     const qs = ctx.questions(ROUNDS, { maxLen: 26 });
     const tally = new Tally(ctx.subject.id, profile);
-    let lives = 3; let i = 0; let score = 0; let raf = 0; let alive = true;
+    const maxLives = ctx.level.hearts;
+    let lives = maxLives; let i = 0; let score = 0; let raf = 0; let alive = true;
     const t0 = performance.now();
-    const riseSecs = grade <= 3 ? 11 : grade <= 6 ? 9.5 : grade <= 9 ? 9 : 10;
+    const riseSecs = (grade <= 3 ? 11 : grade <= 6 ? 9.5 : grade <= 9 ? 9 : 10) * ctx.level.time;
 
-    const heartsEl = h('span.hearts', hearts(lives, 3));
+    const heartsEl = h('span.hearts', hearts(lives, maxLives));
     const scoreEl = h('span.chip.dark', '⭐ 0');
     const roundEl = h('span.chip.dark');
     const qEl = h('div.question.sky-q');
@@ -84,7 +85,7 @@ export default {
       const miss = (q2, pickedIdx) => {
         tally.add(q2, false);
         lives--;
-        heartsEl.textContent = hearts(lives, 3);
+        heartsEl.textContent = hearts(lives, maxLives);
         balloons.forEach((bb) => { if (bb.k !== q2.answer) bb.el.style.opacity = '.25'; });
         below.append(explainBox(q2, false), h('div.center', { style: { marginTop: '10px' } },
           h('button.btn', { onclick: (e) => { e.currentTarget.disabled = true; round(); } }, lives > 0 ? 'Next balloon ➜' : 'See results')));

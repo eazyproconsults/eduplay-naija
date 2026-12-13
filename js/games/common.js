@@ -18,7 +18,8 @@ export function questionBox(q) {
  * Render clickable answer buttons. onPick(index, button) is called once.
  */
 export function optionButtons(q, onPick) {
-  const long = q.options.some((o) => o.length > 28);
+  // One answer per row when an answer is long, or has a long word that would not fit half a phone screen.
+  const long = q.options.some((o) => o.length > 28 || String(o).split(/\s+/).some((w) => w.length > 11));
   const wrap = h(`div.options${long ? '.single' : ''}`);
   let done = false;
   const btns = q.options.map((o, i) => h('button.opt', {
