@@ -45,6 +45,26 @@ No account, no server and no data leaves the device: everything is saved in the 
 - Every answer has a short **explanation**, and every topic has a **quick lesson**.
 - Sound effects, confetti and animations, all built in so they work offline.
 
+### Story mode
+
+- Every subject is a **story world** with its own guide: Numberland with 🐢 Ijapa the Tortoise, Wordland with 🦜 Aroko the Parrot, Discovery Forest with 🦉 Professor Owiwi, Cyber City with 🤖 Robo-Bayo, and so on for all 15 subjects. On the first visit the guide tells a short intro story, which can be replayed with 📜.
+- Every topic is a **chapter** with **3 quests**:
+  1. 📖 **Learn**: read the lesson, then win a Quiz Battle.
+  2. 🎯 **Practise**: win a different game (Memory, Sort It, Word Builder…).
+  3. 👑 **Master**: score 80% or more on Hard.
+  Each quest unlocks the next. Clearing a quest gives +10 coins, and a crown gives +25. The Next button leads the child from quest to quest and then on to the next chapter.
+- A star still unlocks the next chapter, so children can move on. Getting the 👑 on every chapter takes far longer: about 3 quests × 142 topics, plus Hard mode.
+- New badges: 🗺️ Adventurer (10 quests), 👑 Chapter Master, 🏰 Royal Scholar (10 crowns).
+- Story text lives in `js/content/story.js`.
+
+### Question bank
+
+- **1,875 hand-written questions** (including the harder ones), plus maths generators that make endless new sums at every level.
+- **About 1,800 more questions** are built when the app loads (`js/content/derive.js`). They come from each topic's matching pairs, sorting groups and spelling words, which were already checked. Examples: "What is the capital of Osun State?", "Which group does “Frog” belong to?", "Fill the gap: …".
+  - Wording is chosen per topic.
+  - Pairs that could have two right answers (for example synonyms) are skipped or kept apart.
+  - The checker tests every one of these questions.
+
 ### Parents' corner (PIN protected)
 
 - Separate player profiles for each child on one device.
@@ -127,6 +147,8 @@ css/style.css                              all styles and animations
 js/app.js                                  screens and navigation
 js/store.js                                profiles, progress, stars, badges (localStorage)
 js/engine.js                               turns content into questions, pairs, groups, words
+js/content/derive.js                       extra quiz questions built from pairs, groups and words
+js/content/story.js                        story worlds, guides, chapters and quests
 js/games/*.js                              the seven games
 js/content/*.js                            the curriculum, one file per subject
 tools/validate.mjs                         content checker

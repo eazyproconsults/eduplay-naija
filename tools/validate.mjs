@@ -10,7 +10,8 @@ import { SUBJECTS } from '../js/content/index.js';
 const errors = [];
 const warn = [];
 const err = (where, msg) => errors.push(`${where}: ${msg}`);
-let genCount = 0; let staticCount = 0;
+let genCount = 0; let derivedCount = 0;
+let staticCount = 0;
 const counts = {};
 
 const ids = new Set();
@@ -58,6 +59,14 @@ for (const s of SUBJECTS) {
       }
       if (ex != null && typeof ex !== 'string') err(at, `explanation must be text: ${p}`);
       if (item.length > 3) err(at, `too many fields: ${p}`);
+    }
+    // Questions made from pairs, groups and words (content/derive.js).
+    for (const [p, opts, ex] of t.more || []) {
+      derivedCount++;
+      if (typeof p !== 'string' || !p.trim() || /\{\w+\}|undefined/.test(p)) err(at, `bad derived prompt: ${p}`);
+      if (!Array.isArray(opts) || opts.length < 2 || opts.length > 4) err(at, `derived: need 2-4 options: ${p}`);
+      else if (new Set(opts.map((o) => String(o).trim().toLowerCase())).size !== opts.length) err(at, `derived: duplicate options: ${p} -> ${opts.join(' | ')}`);
+      if (typeof ex !== 'string' || !ex) err(at, `derived: no explanation: ${p}`);
     }
     const prompts = [...(t.q || []), ...(t.hard || [])].map((x) => `${x[0]} → ${x[1] && x[1][0]}`);
     const dupP = prompts.filter((x, i) => prompts.indexOf(x) !== i);
@@ -114,7 +123,7 @@ for (const f of [...walk(join(root, 'js')), ...walk(join(root, 'css')), ...walk(
 }
 
 const nTopics = SUBJECTS.reduce((a, s) => a + s.topics.length, 0);
-console.log(`Subjects: ${SUBJECTS.length}, topics: ${nTopics}, hand-written questions: ${staticCount}, generated questions checked: ${genCount}`);
+console.log(`Subjects: ${SUBJECTS.length}, topics: ${nTopics}, hand-written questions: ${staticCount}, questions made from pairs/groups/words: ${derivedCount}, generated questions checked: ${genCount}`);
 if (warn.length) console.log(`\nWarnings (${warn.length}):\n  ` + warn.join('\n  '));
 if (errors.length) { console.log(`\nERRORS (${errors.length}):\n  ` + errors.join('\n  ')); process.exit(1); }
 console.log('\nAll content checks passed ✔');

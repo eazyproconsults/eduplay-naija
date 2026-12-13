@@ -5,6 +5,7 @@ import { confetti } from './fx.js';
 import * as store from './store.js';
 import { CLASSES, STAGES, AVATARS, BADGES, classInfo } from './store.js';
 import { SUBJECTS, subjectById } from './content/index.js';
+import { worldOf, chapter, QUESTS } from './content/story.js';
 import { topicsFor, subjectCovers, hasQuestions, hasPairs, hasGroups, hasWords, buildQuestions, pairsFor, groupsFor, wordsFor, LEVELS, levelOf } from './engine.js';
 import battle from './games/battle.js';
 import balloon from './games/balloon.js';
@@ -55,7 +56,7 @@ function route() {
   if (r === 'home') return homeScreen(p);
   if (r === 'subject') return subjectScreen(p, a);
   if (r === 'topic') return topicScreen(p, a, b);
-  if (r === 'play') return playScreen(p, a, b, c);
+  if (r === 'play') return playScreen(p, a, b, c, parts[4]);
   if (r === 'shop') return shopScreen(p);
   if (r === 'ranks') return ranksScreen(p);
   if (r === 'badges') return badgesScreen(p);
@@ -158,8 +159,10 @@ function profileForm(existing) {
 // ---------------- home ----------------
 function subjectProgress(p, s) {
   const ts = topicsFor(s, p.grade);
-  const got = ts.reduce((a, t) => a + store.getStars(p, store.starKey(s.id, t.id, p.grade)), 0);
-  return { got, max: ts.length * 3 };
+  const keys = ts.map((t) => store.starKey(s.id, t.id, p.grade));
+  const got = keys.reduce((a, k) => a + store.getStars(p, k), 0);
+  const quests = keys.reduce((a, k) => a + store.questCount(p, k), 0);
+  return { got, max: ts.length * 3, quests, crowns: keys.filter((k) => store.crowned(p, k)).length, chapters: ts.length };
 }
 
 /** Where the child should carry on: the next level of the subject they played last (or their first subject). */
@@ -168,8 +171,11 @@ function continueTarget(p, subs) {
   const order = lastId ? [subjectById(lastId), ...subs.filter((s) => s.id !== lastId)] : subs;
   for (const s of order) {
     const ts = topicsFor(s, p.grade);
-    const i = ts.findIndex((t, k) => isUnlocked(p, s, ts, k) && store.getStars(p, store.starKey(s.id, t.id, p.grade)) < 3);
-    if (i >= 0) return { s, t: ts[i], stars: store.getStars(p, store.starKey(s.id, ts[i].id, p.grade)), fresh: !lastId };
+    const i = ts.findIndex((t, k) => isUnlocked(p, s, ts, k) && !store.crowned(p, store.starKey(s.id, t.id, p.grade)));
+    if (i >= 0) {
+      const k = store.starKey(s.id, ts[i].id, p.grade);
+      return { s, t: ts[i], i, quests: store.questCount(p, k), fresh: !lastId };
+    }
   }
   return null;
 }
@@ -197,7 +203,7 @@ function homeScreen(p) {
       next ? h('button.hero-card', { onclick: () => go(`/topic/${next.s.id}/${next.t.id}`) },
         h('div.eyebrow', next.fresh ? 'START LEARNING' : 'CONTINUE LEARNING'),
         h('div.hero-title', next.t.title),
-        h('div.hero-sub', `${next.s.icon} ${next.s.name} · ${'⭐'.repeat(next.stars)}${'☆'.repeat(3 - next.stars)}`),
+        h('div.hero-sub', `${next.s.icon} ${worldOf(next.s).world} · Chapter ${next.i + 1} · ${next.quests}/3 quests`),
         h('span.hero-btn', '▶  Play now'),
         h('span.hero-deco', { 'aria-hidden': 'true' }, next.t.icon || next.s.icon)) : null,
       h('div.card.xp-card',
@@ -215,8 +221,8 @@ function homeScreen(p) {
         return h('button.subj-card', { style: { '--c': s.color }, onclick: () => go('/subject/' + s.id) },
           h('span.subj-ico', s.icon),
           h('span.subj-name', s.name),
-          h('span.subj-meta', `${pr.got} / ${pr.max} ⭐`),
-          h('span.subj-bar', h('i', { style: { width: (pr.max ? (pr.got / pr.max) * 100 : 0) + '%' } })));
+          h('span.subj-meta', `👑 ${pr.crowns}/${pr.chapters} · ⭐ ${pr.got}`),
+          h('span.subj-bar', h('i', { style: { width: (pr.chapters ? (pr.quests / (pr.chapters * 3)) * 100 : 0) + '%' } })));
       })),
       h('div.center', { style: { marginTop: '22px' } },
         h('button.btn.secondary.small', { onclick: () => go('/parent') }, '👨‍👩‍👧 Parents’ corner'))),
@@ -366,6 +372,7 @@ function subjectScreen(p, sid) {
   const info = examInfo(p.grade);
   const hasQ = ts.some(hasQuestions);
 
+  const w = worldOf(s);
   const map = h('div.map', { style: { '--c': s.color } });
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   svg.setAttribute('class', 'path');
@@ -374,12 +381,16 @@ function subjectScreen(p, sid) {
     const open = isUnlocked(p, s, ts, i);
     const st = store.getStars(p, store.starKey(s.id, t.id, p.grade));
     const x = Math.round(Math.sin(i * 1.3) * 32);
-    map.append(h(`div.map-node${open ? '' : '.locked'}${i === currentIdx ? '.current' : ''}${st ? '.done' : ''}`, { style: { transform: `translateX(${x}%)` } },
+    const k = store.starKey(s.id, t.id, p.grade);
+    const qm = store.questMask(p, k);
+    map.append(h(`div.map-node${open ? '' : '.locked'}${i === currentIdx ? '.current' : ''}${st ? '.done' : ''}${qm === 7 ? '.crowned' : ''}`, { style: { transform: `translateX(${x}%)` } },
       h('button.orb', {
         style: { background: s.color }, 'aria-label': t.title,
         onclick: () => (open ? go(`/topic/${s.id}/${t.id}`) : toast('🔒 Earn a star on the level before this one to unlock it')),
       }, !open ? '🔒' : i === currentIdx ? '▶' : (t.icon || i + 1)),
-      h('div.lbl', t.title), h('div.stars', '⭐'.repeat(st) + '☆'.repeat(3 - st))));
+      h('div.lbl', h('small', `Chapter ${i + 1}`), t.title),
+      h('div.pips', { 'aria-label': `${store.questCount(p, k)} of 3 quests cleared` }, [1, 2, 3].map((n) => h(`i${qm & (1 << (n - 1)) ? '.on' : ''}`))),
+      h('div.stars', '⭐'.repeat(st) + '☆'.repeat(3 - st))));
     if (i % 2 === 0) map.append(h('span.map-deco', { style: { top: `${40 + i * 150}px`, [i % 4 === 0 ? 'right' : 'left']: '6%' } }, DECOS[i % DECOS.length]));
   });
   if (hasQ) {
@@ -388,10 +399,18 @@ function subjectScreen(p, sid) {
       h('div.lbl', 'BOSS LEVEL'), h('div.stars', '⭐'.repeat(bossStars) + '☆'.repeat(3 - bossStars))));
   }
 
+  const crowns = ts.filter((t) => store.crowned(p, store.starKey(s.id, t.id, p.grade))).length;
+  const quests = ts.reduce((a, t) => a + store.questCount(p, store.starKey(s.id, t.id, p.grade)), 0);
   screen(
     topbar(`${s.icon} ${s.name}`, '/home', [coinsChip(p)]),
     h('div.page',
-      h('p.muted', { style: { marginTop: 0 } }, `${classInfo(p.grade).label} · ${ts.length} levels. ${s.note || ''}`),
+      h('button.world-card', { onclick: () => storyIntro(p, s), style: { '--c': s.color } },
+        h('span.world-guide', w.guide),
+        h('span.world-txt', h('span.eyebrow', `${classInfo(p.grade).label} · Story world`), h('b', w.world),
+          h('span.world-bar', h('i', { style: { width: `${ts.length ? (quests / (ts.length * 3)) * 100 : 0}%` } })),
+          h('span.world-meta', `👑 ${crowns}/${ts.length} chapters · ${quests}/${ts.length * 3} quests`)),
+        h('span.world-play', '📜')),
+      s.note ? h('p.muted', { style: { marginTop: '10px', fontSize: '13px' } }, s.note) : null,
       hasQ ? levelPicker(p) : null,
       hasQ ? h('div.row', { style: { marginBottom: '14px' } },
         h('button.btn.gold.small', { onclick: () => go(`/play/exam/${s.id}/all`) }, `📝 ${info.label}`),
@@ -411,6 +430,32 @@ function subjectScreen(p, sid) {
     }
     svg.innerHTML = `<path d="${d}" fill="none" stroke="#fff" stroke-width="14" stroke-linecap="round" opacity=".7"/><path d="${d}" fill="none" stroke="#c08a4a" stroke-width="5" stroke-dasharray="2 14" stroke-linecap="round"/>`;
   });
+  if (!(p.story && p.story[s.id])) storyIntro(p, s);
+}
+
+/** The world's opening scene: the guide speaks, one line at a time. */
+function storyIntro(p, s) {
+  const w = worldOf(s);
+  const lines = w.intro.map((l) => l.replace('{name}', p.name));
+  let i = 0;
+  const bubble = h('p.story-line');
+  const dots = h('div.story-dots', lines.map(() => h('i')));
+  const btn = h('button.btn.block', { onclick: () => { if (i < lines.length - 1) { i++; draw(); } else done(); } });
+  const done = () => { (p.story ||= {})[s.id] = 1; store.save(); m.close(); };
+  const draw = () => {
+    bubble.textContent = lines[i];
+    bubble.classList.remove('in'); void bubble.offsetWidth; bubble.classList.add('in');
+    [...dots.children].forEach((d, k) => d.classList.toggle('on', k <= i));
+    btn.textContent = i < lines.length - 1 ? 'Next ▶' : 'Start the adventure! 🚀';
+  };
+  const m = modal([
+    h('div.story', { style: { '--c': s.color } },
+      h('div.story-scene', h('span.story-guide', w.guide), h('span.story-hero', p.avatar)),
+      h('div.eyebrow.center', w.world),
+      h('div.story-who', w.guideName), bubble, dots, btn,
+      h('button.link.story-skip', { onclick: done }, 'Skip story')),
+  ]);
+  draw();
 }
 
 // ---------------- difficulty ----------------
@@ -445,27 +490,60 @@ function gamesForTopic(t) {
   return out;
 }
 
+/** The game used for a quest: Quiz Battle for Learn and Master, a different game for Practise. */
+function questGame(t, n) {
+  const games = gamesForTopic(t);
+  if (!games.length) return null;
+  if (n === 2) return ['memory', 'sort', 'words', 'balloon', 'lightning'].map((id) => games.find((g) => g.id === id)).find(Boolean) || games[0];
+  return games.find((g) => g.id === 'battle') || games[0];
+}
+
+/** The first quest of a chapter not cleared yet (1-3), or 0 when all three are done. */
+function nextQuest(p, k) { return [1, 2, 3].find((n) => !store.questDone(p, k, n)) || 0; }
+
 function topicScreen(p, sid, tid) {
   const s = subjectById(sid);
   const t = s && s.topics.find((x) => x.id === tid);
   if (!t) return go('/home');
-  const st = store.getStars(p, store.starKey(s.id, t.id, p.grade));
+  const ts = topicsFor(s, p.grade);
+  const idx = Math.max(0, ts.findIndex((x) => x.id === t.id));
+  const ch = chapter(s, t, idx);
+  const w = worldOf(s);
+  const k = store.starKey(s.id, t.id, p.grade);
+  const st = store.getStars(p, k);
   const games = gamesForTopic(t);
   const acc = p.topics[`${s.id}/${t.id}`];
+  const nq = nextQuest(p, k);
+  const questCard = (q) => {
+    const g = questGame(t, q.n);
+    const done = store.questDone(p, k, q.n);
+    const open = q.n === 1 || store.questDone(p, k, q.n - 1) || store.getState().settings.freePlay;
+    const cls = `button.quest${done ? '.done' : ''}${q.n === nq ? '.next' : ''}${open ? '' : '.locked'}`;
+    return h(cls, {
+      disabled: !g,
+      onclick: () => (open ? go(`/play/${g.id}/${s.id}/${t.id}/q${q.n}`) : toast(`🔒 Clear the ${QUESTS[q.n - 2].name} quest first`)),
+    },
+    h('span.q-ico', done ? '✅' : open ? q.icon : '🔒'),
+    h('span.q-txt', h('b', `Quest ${q.n} · ${q.name}`), h('small', `${q.goal}${g ? ` · ${g.icon} ${g.name}` : ''}`)),
+    h('span.q-go', done ? 'Replay' : q.n === nq ? 'Play ▶' : ''));
+  };
   screen(
     topbar(`${t.icon || s.icon} ${t.title}`, '/subject/' + s.id, [coinsChip(p)]),
     h('div.page',
-      h('div.card.row',
-        h('div', { style: { fontSize: '44px' } }, t.icon || s.icon),
-        h('div', { style: { flex: 1 } }, h('b', { style: { fontSize: '18px' } }, t.title), h('div.muted', s.name + ' · ' + classInfo(p.grade).label),
-          acc ? h('div.muted', { style: { fontSize: '13px' } }, `Your accuracy: ${Math.round((acc.correct / acc.total) * 100)}% (${acc.total} answers)`) : null),
-        h('div', { style: { fontSize: '24px' } }, '⭐'.repeat(st) + '☆'.repeat(3 - st))),
-      t.learn ? h('div.card', { style: { marginTop: '12px', background: '#fffbea' } }, h('b', '📖 Quick lesson'), h('p', { style: { margin: '6px 0 0' } }, t.learn)) : null,
+      h('div.chapter-card', { style: { '--c': s.color } },
+        h('div.eyebrow', `${w.world} · ${ch.title}`),
+        h('div.chapter-row', h('span.chapter-guide', w.guide), h('p.chapter-line', ch.line)),
+        h('div.chapter-stats', h('span', '⭐'.repeat(st) + '☆'.repeat(3 - st)),
+          h('span', store.crowned(p, k) ? '👑 Chapter mastered!' : `${store.questCount(p, k)}/3 quests`),
+          acc ? h('span', `${Math.round((acc.correct / acc.total) * 100)}% accuracy`) : null)),
+      t.learn ? h('details.lesson', { open: !store.questDone(p, k, 1) }, h('summary', '📖 Quick lesson'), h('p', t.learn)) : null,
+      h('div.section-head', h('h2', 'Quests')),
+      h('div.quests', QUESTS.map(questCard)),
       hasQuestions(t) ? levelPicker(p) : null,
-      h('div.section-title', 'Choose a game'),
+      h('div.section-head', h('h2', 'Free play')),
       h('div.game-pick', games.map((g) => h('button.tile', { style: { background: g.color, color: g.id === 'lightning' ? '#3b2a00' : '#fff' }, onclick: () => go(`/play/${g.id}/${s.id}/${t.id}`) },
         h('div.ico', g.icon), h('div', h('div.name', g.name), h('div.sub', g.desc))))),
-      h('p.muted.center', { style: { marginTop: '18px', fontSize: '14px' } }, 'Score 50% for ⭐, 70% for ⭐⭐ and 90% for ⭐⭐⭐. Stars unlock the next level.')),
+      h('p.muted.center', { style: { marginTop: '18px', fontSize: '14px' } }, 'Score 50% for ⭐, 70% for ⭐⭐ and 90% for ⭐⭐⭐. A star unlocks the next chapter; clear all 3 quests for a 👑.')),
   );
 }
 
@@ -476,7 +554,7 @@ function dailySubject(p) {
   return { id: 'daily', name: 'Daily Challenge', icon: '🎁', color: '#7c4dff', topics: topics.map((t) => ({ ...t, grades: [p.grade, p.grade] })) };
 }
 
-function playScreen(p, gid, sid, tid) {
+function playScreen(p, gid, sid, tid, questArg) {
   const game = GAMES[gid];
   const daily = sid === 'daily';
   const s = daily ? dailySubject(p) : subjectById(sid);
@@ -500,13 +578,16 @@ function playScreen(p, gid, sid, tid) {
   }
   topic = topic || topics[0];
   const root = h('div');
-  const L = levelOf(p);
+  // Story quest: /play/<game>/<subject>/<topic>/q1..q3. The Master quest is always played on Hard.
+  const quest = !daily && !boss && tid !== 'all' && /^q[123]$/.test(questArg || '') ? Number(questArg[1]) : 0;
+  const L = quest === 3 ? LEVELS.hard : levelOf(p);
+  if (quest) title = `${QUESTS[quest - 1].icon} Quest ${quest}: ${topic.title}`;
   screen(topbar(title, back, [h('span.chip', game.kind === 'questions' || game.kind === 'exam' ? `${L.icon} ${L.name}` : game.name)]), root);
   let done = false;
 
   const ctx = {
     subject: s, topic, topics, grade: p.grade, profile: p, boss: boss || daily, level: L,
-    questions: (n, o) => buildQuestions(s, topics, p.grade, n, p, o),
+    questions: (n, o) => buildQuestions(s, topics, p.grade, n, p, { level: L.id, ...o }),
     pairs: (n) => pairsFor(topics, n),
     groups: (n) => groupsFor(topic, n),
     words: (n) => wordsFor(topics, n),
@@ -520,10 +601,15 @@ function playScreen(p, gid, sid, tid) {
         subject: s.id, topic: daily ? 'mixed' : tid, topicTitle: daily ? 'Mixed subjects' : boss ? 'Boss level' : tid === 'all' ? 'All topics' : topic.title,
         game: game.id, gameName: boss ? 'Boss Battle' : daily ? 'Daily Challenge' : game.name, grade: p.grade, correct: res.correct, total: res.total, ms: res.ms,
         perTopic: daily ? {} : res.perTopic, won: res.won, boss, daily, exam: res.exam, starKey,
-        level: game.kind === 'questions' || game.kind === 'exam' ? L.id : null,
+        level: game.kind === 'questions' || game.kind === 'exam' ? L.id : null, quest,
       });
       syncRank(p);
-      const next = !daily && !boss && tid !== 'all' ? nextStep(p, s, topic, res, rewards) : null;
+      let next = null;
+      if (!daily && !boss && tid !== 'all') {
+        const ns = nextStep(p, s, topic, res, rewards);
+        const qs = quest ? questStep(p, s, topic, quest, rewards) : null;
+        next = qs ? { ...qs, unlocked: ns && ns.unlocked, alt: ns && ns.path ? ns : null } : ns;
+      }
       resultScreen(p, { game, s, res, rewards, back, again: location.hash, title, daily, next });
     },
   };
@@ -533,6 +619,23 @@ function playScreen(p, gid, sid, tid) {
     console.error(err);
     root.append(h('div.page', h('div.card', 'Sorry, this game could not start. ', h('button.btn.small', { onclick: () => go(back) }, 'Go back'))));
   }
+}
+
+/**
+ * After a story quest: go on to the next quest of the chapter, or say what is needed to clear this one.
+ * Returns null to fall back to the normal next-level step (after the last quest).
+ */
+function questStep(p, s, topic, quest, rewards) {
+  const k = store.starKey(s.id, topic.id, p.grade);
+  const q = rewards.quest || { ok: false };
+  if (!q.ok) {
+    return { hint: quest === 3 ? 'To clear the Master quest, score 80% or more on Hard. You can do it!' : 'Win with a star (50% or more) to clear this quest.', questFail: true };
+  }
+  const n = nextQuest(p, k);
+  if (!n) return null;
+  const g = questGame(topic, n);
+  if (!g) return null;
+  return { path: `/play/${g.id}/${s.id}/${topic.id}/q${n}`, label: `Quest ${n}: ${QUESTS[n - 1].name} ${QUESTS[n - 1].icon} ▶`, skip: true };
 }
 
 function stageStart(g) { return g <= 6 ? 1 : g <= 9 ? 7 : 10; }
@@ -557,7 +660,7 @@ function nextStep(p, s, topic, res, rewards) {
   }
   if (i + 1 < ts.length) {
     const t = ts[i + 1];
-    return { path: `/topic/${s.id}/${t.id}`, label: `Next level: ${t.title} ▶`, unlocked: firstStar && !free ? t.title : null };
+    return { path: `/topic/${s.id}/${t.id}`, label: `Next chapter: ${t.title} ▶`, unlocked: firstStar && !free ? t.title : null };
   }
   // Last level of the map: the boss is next, once half the levels have a star.
   if (!ts.some(hasQuestions)) return null;
@@ -592,13 +695,16 @@ function resultScreen(p, { game, s, res, rewards, back, again, title, daily, nex
         h('div.reward-row', h('div.reward', `+${rewards.xp} XP`), h('div.reward', `+${rewards.coins} 🪙`), h('div.reward', `⏱ ${fmtTime(res.ms)}`)),
         rewards.newBadges.length ? h('div', h('b', 'New badge!'), h('div.badges', { style: { justifyContent: 'center', marginTop: '8px' } },
           rewards.newBadges.map((b) => h('div.badge', h('span', b.icon), b.name)))) : null,
-        next && next.unlocked ? h('div.unlocked', `🔓 New level unlocked: ${next.unlocked}!`) : null,
+        rewards.quest && rewards.quest.first ? h(`div.quest-won${rewards.quest.crown ? '.crown' : ''}`,
+          rewards.quest.crown ? `👑 Chapter mastered! +25 🪙` : `✅ Quest ${rewards.quest.n} cleared! +10 🪙`) : null,
+        next && next.unlocked ? h('div.unlocked', `🔓 New chapter unlocked: ${next.unlocked}!`) : null,
         next && next.hint ? h('p.next-hint', next.hint) : null,
         next && next.path ? h('div.row', { style: { justifyContent: 'center', marginTop: '18px' } },
           h('button.btn.next-btn', { onclick: () => go(next.path) }, next.label)) : null,
         h('div.row', { style: { justifyContent: 'center', marginTop: next && next.path ? '10px' : '18px' } },
           daily ? null : h(`button.btn${next && next.path ? '.secondary' : ''}`, { onclick: () => go(again.slice(1)) }, '🔁 Play again'),
-          h('button.btn.secondary', { onclick: () => go(back) }, daily ? 'Home' : 'Back'))),
+          h('button.btn.secondary', { onclick: () => go(back) }, daily ? 'Home' : 'Back')),
+        next && next.alt ? h('p.center', { style: { marginTop: '12px' } }, h('button.link', { onclick: () => go(next.alt.path) }, `Skip to ${next.alt.label.replace(/ ▶$/, '')}`)) : null),
       extra.review || null),
   );
   if (won || pct >= 50) { sfx.win(); confetti(rewards.stars === 3 ? 220 : 120); } else sfx.lose();

@@ -49,6 +49,9 @@ export const BADGES = [
   { id: 'exam', icon: '📝', name: 'Exam Ready', desc: 'Score 75% or more in an exam practice' },
   { id: 'allrounder', icon: '🌍', name: 'All-Rounder', desc: 'Play 5 different subjects' },
   { id: 'daily', icon: '☀️', name: 'Daily Hero', desc: 'Complete a daily challenge' },
+  { id: 'quest10', icon: '🗺️', name: 'Adventurer', desc: 'Clear 10 story quests' },
+  { id: 'crown', icon: '👑', name: 'Chapter Master', desc: 'Clear all 3 quests of a chapter' },
+  { id: 'crown10', icon: '🏰', name: 'Royal Scholar', desc: 'Earn 10 chapter crowns' },
 ];
 
 let state = load();
@@ -97,7 +100,7 @@ export function createProfile({ name, avatar, grade }) {
     name, avatar, grade, xp: 0, coins: 50, created: Date.now(),
     owned: [avatar], stars: {}, subj: {}, topics: {}, sessions: [], exams: [],
     badges: [], streak: { last: null, count: 0 }, daily: { date: null }, wrong: {}, seen: {}, timeMs: 0,
-    level: 'medium', anonId: randomId(),
+    quests: {}, story: {}, level: 'medium', anonId: randomId(),
   };
   state.profiles.push(p);
   state.activeId = p.id;
@@ -125,7 +128,7 @@ export function deleteProfile(id) {
 export function resetProfile(id) {
   const p = state.profiles.find((x) => x.id === id);
   if (!p) return;
-  Object.assign(p, { xp: 0, coins: 50, stars: {}, subj: {}, topics: {}, sessions: [], exams: [], badges: [], streak: { last: null, count: 0 }, daily: { date: null }, wrong: {}, seen: {}, timeMs: 0, week: null, owned: [p.avatar] });
+  Object.assign(p, { xp: 0, coins: 50, stars: {}, subj: {}, topics: {}, sessions: [], exams: [], badges: [], streak: { last: null, count: 0 }, daily: { date: null }, wrong: {}, seen: {}, timeMs: 0, week: null, quests: {}, story: {}, owned: [p.avatar] });
   save();
 }
 
@@ -174,6 +177,11 @@ function foldIn(target, other) {
   // Questions answered right on either phone: keep the latest time for each.
   for (const [k, v] of Object.entries(other.seen || {})) {
     if (v > ((target.seen ||= {})[k] || 0)) { target.seen[k] = v; changed = true; }
+  }
+  // Story quests cleared on either phone.
+  for (const [k, v] of Object.entries(other.quests || {})) {
+    const m = ((target.quests ||= {})[k] || 0) | v;
+    if (m !== target.quests[k]) { target.quests[k] = m; changed = true; }
   }
   // This week's XP: the later week wins, and within the same week the bigger total.
   const ow = other.week; const tw = target.week;
@@ -231,6 +239,15 @@ export const xpForLevel = (lvl) => (lvl - 1) * (lvl - 1) * 60;
 
 // ---------- stars ----------
 export const starKey = (subject, topic, grade) => `${subject}/${topic}@${grade}`;
+
+// ---------- story quests ----------
+// p.quests[starKey] is a bit mask: 1 = Learn, 2 = Practise, 4 = Master. All three (7) = a crown.
+export const questMask = (p, k) => (p.quests && p.quests[k]) || 0;
+export const questDone = (p, k, n) => !!(questMask(p, k) & (1 << (n - 1)));
+export const questCount = (p, k) => [1, 2, 3].filter((n) => questDone(p, k, n)).length;
+export const crowned = (p, k) => questMask(p, k) === 7;
+export const totalQuests = (p) => Object.values(p.quests || {}).reduce((a, m) => a + ((m & 1) + ((m >> 1) & 1) + ((m >> 2) & 1)), 0);
+export const totalCrowns = (p) => Object.values(p.quests || {}).filter((m) => m === 7).length;
 export const getStars = (p, k) => p.stars[k] || 0;
 export const totalStars = (p) => Object.values(p.stars).reduce((a, b) => a + b, 0);
 
@@ -295,6 +312,17 @@ export function recordGame(p, r) {
     if (out.stars > out.prevStars) p.stars[r.starKey] = out.stars;
   }
 
+  // Story quest: cleared if the game was won with a star (Master needs 80% on Hard).
+  if (r.quest && r.starKey) {
+    const ok = r.won !== false && (r.quest === 3 ? pct >= 80 && r.level === 'hard' : starsFor(pct) >= 1);
+    out.quest = { n: r.quest, ok, first: false, crown: false };
+    if (ok && !questDone(p, r.starKey, r.quest)) {
+      (p.quests ||= {})[r.starKey] = questMask(p, r.starKey) | (1 << (r.quest - 1));
+      out.quest.first = true;
+      out.quest.crown = crowned(p, r.starKey);
+    }
+  }
+
   const bonus = r.level === 'hard' ? 1.5 : 1; // hard level earns more
   out.xp = Math.round((r.correct * 10 + (out.stars * 15) + (r.won ? 20 : 0) + (r.boss && r.won ? 50 : 0)) * bonus);
   out.coins = Math.round((r.correct * 2 + Math.max(0, out.stars - out.prevStars) * 10 + (r.boss && r.won ? 40 : 0) + (r.daily ? 30 : 0)) * bonus);
@@ -325,6 +353,10 @@ export function recordGame(p, r) {
   if (r.exam && pct >= 75) give('exam');
   if (Object.keys(p.subj).length >= 5) give('allrounder');
   if (r.daily) give('daily');
+  if (totalQuests(p) >= 10) give('quest10');
+  if (totalCrowns(p) >= 1) give('crown');
+  if (totalCrowns(p) >= 10) give('crown10');
+  if (out.quest && out.quest.first) { out.coins += out.quest.crown ? 25 : 10; p.coins += out.quest.crown ? 25 : 10; }
 
   save();
   track('game_end', {

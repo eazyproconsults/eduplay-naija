@@ -10,11 +10,12 @@ import { qKey } from './store.js';
  *  pairs:  [[term, meaning], ...]                  -> Memory Match
  *  groups: { 'Group name': [items...], ... }       -> Sort It
  *  words:  [[WORD, hint], ...]                     -> Word Builder
+ *  more:   questions made from pairs, groups and words (content/derive.js), used like `q`
  */
 
 export const topicsFor = (subject, grade) => subject.topics.filter((t) => grade >= t.grades[0] && grade <= t.grades[1]);
 export const subjectCovers = (subject, grade) => subject.topics.some((t) => grade >= t.grades[0] && grade <= t.grades[1]);
-export const hasQuestions = (t) => !!(t.gen || (t.q && t.q.length >= 4));
+export const hasQuestions = (t) => !!(t.gen || ((t.q || []).length + (t.more || []).length >= 4));
 
 // A static question is identified by its prompt plus its correct answer, so prompts such as
 // “Which word is spelt correctly?” can be reused with different options.
@@ -81,6 +82,7 @@ export function buildQuestions(subject, topics, grade, n, profile, { maxLen = 0,
       pool.push({ t, item, hard, key: keyOf(subject.id, t, item) });
     };
     for (const item of t.q || []) add(item, false);
+    for (const item of t.more || []) add(item, false);
     for (const item of t.hard || []) add(item, true);
   }
   const wrongSet = (profile && profile.wrong) || {};
