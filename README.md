@@ -130,7 +130,7 @@ There are two layers. Both are anonymous: no names, no answers, no free text eve
 
 ### 1. Visits (Vercel Web Analytics)
 
-Counts visits, unique visitors, countries, devices and referrers, with no cookies. In the Vercel dashboard open the project, go to **Analytics** and click **Enable**. Offline visits are not counted.
+Counts visits, unique visitors, countries, devices and referrers, with no cookies. In the Vercel dashboard open the project, go to **Analytics** and click **Enable**. Offline visits are not counted. It is enabled for the production project; after enabling it in a new project, redeploy once so Vercel serves the analytics script.
 
 ### 2. Learning numbers (your own dashboard at `/admin.html`)
 
