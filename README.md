@@ -111,6 +111,27 @@ js/content/*.js                            the curriculum, one file per subject
 tools/validate.mjs                         content checker
 ```
 
-## Usage numbers (Vercel Web Analytics)
+## Usage numbers
 
-The page loads Vercel Web Analytics, which counts visits, unique visitors, countries, devices and referrers. It uses no cookies and sends no names or learning progress. To see the numbers, open the project in the Vercel dashboard, go to the **Analytics** tab and click **Enable**; data appears after the next deploy. Visits made while offline are not counted, and progress data stays on each child's device.
+There are two layers. Both are anonymous: no names, no answers, no free text ever leave the device.
+
+### 1. Visits (Vercel Web Analytics)
+
+Counts visits, unique visitors, countries, devices and referrers, with no cookies. In the Vercel dashboard open the project, go to **Analytics** and click **Enable**. Offline visits are not counted.
+
+### 2. Learning numbers (your own dashboard at `/admin.html`)
+
+The app records a few events: app opened, player created, class changed, and game finished (class, subject, topic, game, score, time). Each device and each player has a random ID. Events wait in a queue on the phone (up to 1,000) and are sent to `/api/events` whenever there is a connection, so offline play is counted too. Parents can switch this off in the parents' corner (**Share anonymous usage numbers**); it is on by default.
+
+`/admin.html` shows active devices per day, players, games, accuracy and learning time, plus breakdowns by subject, class, game and exam paper, and the topics children find hardest.
+
+**Setup (once, about 10 minutes):**
+
+1. **Add a database.** In the Vercel dashboard open the project, go to **Storage**, and create a Postgres database (Neon is the usual choice; the free plan is enough to start). Connect it to this project. Vercel then adds a `DATABASE_URL` (or `POSTGRES_URL`) environment variable by itself. Any Postgres works, for example Supabase: just set `DATABASE_URL` to its connection string.
+2. **Set the admin password.** In **Settings → Environment Variables**, add `ADMIN_TOKEN` with a long random password (at least 12 characters). Keep it private: anyone with it can see the dashboard.
+3. **Redeploy** (Deployments → ⋯ → Redeploy), so the new variables are picked up.
+4. Open `https://<your-site>/admin.html` and sign in with the password.
+
+The `events` table is created automatically on the first event. To check things by hand, run SQL against it in your database console, for example `SELECT count(DISTINCT device) FROM events;`.
+
+**Run it locally:** `npm install`, then `DATABASE_URL=postgres://… ADMIN_TOKEN=… npm run dev` and open http://localhost:3000. The dev server runs the `api/` functions the same way Vercel does.

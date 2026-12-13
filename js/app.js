@@ -13,6 +13,7 @@ import sort from './games/sort.js';
 import words from './games/words.js';
 import lightning from './games/lightning.js';
 import exam, { examInfo } from './games/exam.js';
+import * as telemetry from './telemetry.js';
 
 const GAMES = { battle, balloon, lightning, memory, sort, words, exam };
 const app = document.getElementById('app');
@@ -20,6 +21,14 @@ let cleanups = [];
 const runCleanups = () => { cleanups.forEach((f) => { try { f(); } catch { /* ignore */ } }); cleanups = []; };
 
 setSound(store.getState().settings.sound);
+telemetry.init(() => store.getState().settings.analytics !== false);
+{
+  const p = store.active();
+  telemetry.track('app_open', {
+    player: p ? store.anonOf(p) : null, grade: p ? p.grade : null,
+    data: { installed: matchMedia('(display-mode: standalone)').matches, players: store.profiles().length },
+  });
+}
 
 // ---------------- routing ----------------
 const go = (path) => { if (location.hash !== '#' + path) location.hash = path; else route(); };
@@ -336,7 +345,7 @@ function playScreen(p, gid, sid, tid) {
       done = true;
       runCleanups();
       const rewards = store.recordGame(p, {
-        subject: s.id, topicTitle: daily ? 'Mixed subjects' : boss ? 'Boss level' : tid === 'all' ? 'All topics' : topic.title,
+        subject: s.id, topic: daily ? 'mixed' : tid, topicTitle: daily ? 'Mixed subjects' : boss ? 'Boss level' : tid === 'all' ? 'All topics' : topic.title,
         game: game.id, gameName: boss ? 'Boss Battle' : daily ? 'Daily Challenge' : game.name, grade: p.grade, correct: res.correct, total: res.total, ms: res.ms,
         perTopic: daily ? {} : res.perTopic, won: res.won, boss, daily, exam: res.exam, starKey,
       });
@@ -448,9 +457,10 @@ function parentScreen() {
       h('div.card',
         toggleRow('Sound effects', st.settings.sound, (v) => { store.setSetting('sound', v); setSound(v); }),
         toggleRow('Unlock all levels (free play, no need to earn stars first)', !!st.settings.freePlay, (v) => store.setSetting('freePlay', v)),
+        toggleRow('Share anonymous usage numbers (no names, no answers) to help us improve EduPlay Naija', st.settings.analytics !== false, (v) => { store.setSetting('analytics', v); if (!v) telemetry.clearQueue(); }),
         h('div.row', { style: { marginTop: '12px' } },
           h('button.btn.secondary.small', { onclick: () => { parentUnlocked = false; store.setPin(null); go('/parent'); } }, 'Change PIN'))),
-      h('p.muted', { style: { fontSize: '13px' } }, 'All progress is stored only on this device, in this browser. Clearing the browser data removes it.')),
+      h('p.muted', { style: { fontSize: '13px' } }, 'All progress is stored only on this device, in this browser. Clearing the browser data removes it. If sharing is on, only anonymous counts are sent: class, subject, game and score, never names.')),
   );
 }
 

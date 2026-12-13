@@ -1,6 +1,6 @@
 // Service worker: stores every file of the app so it works with no internet connection.
 // tools/validate.mjs checks that ASSETS lists every file the app needs.
-const VERSION = 'eduplay-v3';
+const VERSION = 'eduplay-v4';
 const ASSETS = [
   './',
   './index.html',
@@ -14,6 +14,7 @@ const ASSETS = [
   './js/audio.js',
   './js/fx.js',
   './js/store.js',
+  './js/telemetry.js',
   './js/engine.js',
   './js/games/common.js',
   './js/games/battle.js',
@@ -56,7 +57,8 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== location.origin) return;
-  if (url.pathname.startsWith('/_vercel/')) return; // analytics: always live, never cached
+  // Analytics, the API and the admin dashboard always go to the network and are never cached.
+  if (/^\/(_vercel|api|admin)(\/|\.|$)/.test(url.pathname)) return;
   e.respondWith(
     caches.match(e.request, { ignoreSearch: true }).then((hit) => hit || fetch(e.request).then((res) => {
       if (res.ok) { const copy = res.clone(); caches.open(VERSION).then((c) => c.put(e.request, copy)); }

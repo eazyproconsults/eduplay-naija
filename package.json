@@ -6,7 +6,11 @@
   "type": "module",
   "scripts": {
     "validate": "node tools/validate.mjs",
-    "serve": "python3 -m http.server 8080"
+    "serve": "python3 -m http.server 8080",
+    "dev": "node tools/dev-server.mjs 3000"
   },
-  "license": "UNLICENSED"
+  "license": "UNLICENSED",
+  "dependencies": {
+    "pg": "^8.23.1"
+  }
 }

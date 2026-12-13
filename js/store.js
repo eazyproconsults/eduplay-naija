@@ -1,5 +1,7 @@
-// Saves profiles and progress in the browser (localStorage). Nothing leaves the device.
+// Saves profiles and progress in the browser (localStorage). Progress never leaves the device;
+// only anonymous usage numbers are sent (see telemetry.js), and parents can switch that off.
 import { today, hash } from './util.js';
+import { track, randomId } from './telemetry.js';
 
 const KEY = 'eduplay-naija.v1';
 
@@ -79,16 +81,21 @@ export function createProfile({ name, avatar, grade }) {
     name, avatar, grade, xp: 0, coins: 50, created: Date.now(),
     owned: [avatar], stars: {}, subj: {}, topics: {}, sessions: [], exams: [],
     badges: [], streak: { last: null, count: 0 }, daily: { date: null }, wrong: {}, timeMs: 0,
+    anonId: randomId(),
   };
   state.profiles.push(p);
   state.activeId = p.id;
   save();
+  track('player_created', { player: p.anonId, grade });
   return p;
 }
 
 export function updateProfile(id, changes) {
   const p = state.profiles.find((x) => x.id === id);
-  if (p) { Object.assign(p, changes); save(); }
+  if (!p) return p;
+  const gradeChanged = changes.grade != null && changes.grade !== p.grade;
+  Object.assign(p, changes); save();
+  if (gradeChanged) track('class_change', { player: anonOf(p), grade: p.grade });
   return p;
 }
 
@@ -103,6 +110,12 @@ export function resetProfile(id) {
   if (!p) return;
   Object.assign(p, { xp: 0, coins: 50, stars: {}, subj: {}, topics: {}, sessions: [], exams: [], badges: [], streak: { last: null, count: 0 }, daily: { date: null }, wrong: {}, timeMs: 0, owned: [p.avatar] });
   save();
+}
+
+/** The random ID that links a player's anonymous events. Older profiles get one the first time it is needed. */
+export function anonOf(p) {
+  if (!p.anonId) { p.anonId = randomId(); save(); }
+  return p.anonId;
 }
 
 export function setPin(pin) { state.parentPin = pin; save(); }
@@ -201,5 +214,10 @@ export function recordGame(p, r) {
   if (r.daily) give('daily');
 
   save();
+  track('game_end', {
+    player: anonOf(p), grade: r.grade, subject: r.subject, topic: r.topic || null, game: r.game,
+    mode: r.exam ? 'exam' : r.daily ? 'daily' : r.boss ? 'boss' : r.topic === 'all' ? 'all' : 'topic',
+    correct: r.correct, total: r.total, ms: Math.round(r.ms || 0), won: r.won !== false, stars: out.stars,
+  });
   return out;
 }
