@@ -110,3 +110,7 @@ js/games/*.js                              the seven games
 js/content/*.js                            the curriculum, one file per subject
 tools/validate.mjs                         content checker
 ```
+
+## Usage numbers (Vercel Web Analytics)
+
+The page loads Vercel Web Analytics, which counts visits, unique visitors, countries, devices and referrers. It uses no cookies and sends no names or learning progress. To see the numbers, open the project in the Vercel dashboard, go to the **Analytics** tab and click **Enable**; data appears after the next deploy. Visits made while offline are not counted, and progress data stays on each child's device.
