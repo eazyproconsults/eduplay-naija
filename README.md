@@ -141,7 +141,7 @@ The app records a few events: app opened, player created, class changed, and gam
 **Setup (once, about 10 minutes):**
 
 1. **Add a database** (needed for cloud save and the dashboard). In the Vercel dashboard open the project, go to **Storage**, and create a Postgres database (Neon is the usual choice; the free plan is enough to start). Connect it to this project. Vercel then adds a `DATABASE_URL` (or `POSTGRES_URL`) environment variable by itself. Any Postgres works, for example Supabase: just set `DATABASE_URL` to its connection string.
-2. **Set the admin password.** In **Settings → Environment Variables**, add `ADMIN_TOKEN` with a long random password (at least 12 characters). Keep it private: anyone with it can see the dashboard.
+2. **Admin password.** A password is built in (only its SHA-256 hash is in `api/stats.js`). To use your own instead, add `ADMIN_TOKEN` (at least 12 characters) in **Settings → Environment Variables**; it then replaces the built-in one. Keep it private: anyone with it can see the dashboard.
 3. **Redeploy** (Deployments → ⋯ → Redeploy), so the new variables are picked up.
 4. Open `https://<your-site>/admin.html` and sign in with the password.
 

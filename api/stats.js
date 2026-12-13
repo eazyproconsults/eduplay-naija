@@ -1,23 +1,25 @@
 // GET /api/stats?days=30  - usage numbers for the admin dashboard.
-// Needs the header  Authorization: Bearer <ADMIN_TOKEN>  (set ADMIN_TOKEN in the Vercel project settings).
+// Needs the header  Authorization: Bearer <admin password>  (see BUILT_IN_HASH below, or set ADMIN_TOKEN in Vercel).
 import { timingSafeEqual, createHash } from 'node:crypto';
 import { db, ensureSchema } from './_db.js';
 
 const TZ = 'Africa/Lagos';
 const sha = (s) => createHash('sha256').update(String(s)).digest();
 
+// The admin password. Setting ADMIN_TOKEN in Vercel replaces it. Without that, the built-in password
+// below works: only its SHA-256 hash is stored here, so the password itself is not in the code.
+const BUILT_IN_HASH = '2bb6f4fd4364b4e6376f179f265d90ac8ad2cca5f6def2f70dd001a93050d3ff';
+
 function authorised(req) {
-  const want = process.env.ADMIN_TOKEN;
-  if (!want || want.length < 12) return false;
   const got = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
-  return timingSafeEqual(sha(got), sha(want));
+  if (!got) return false;
+  const want = process.env.ADMIN_TOKEN;
+  if (want && want.length >= 12) return timingSafeEqual(sha(got), sha(want));
+  return timingSafeEqual(createHash('sha256').update(got).digest(), Buffer.from(BUILT_IN_HASH, 'hex'));
 }
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
-  if (!process.env.ADMIN_TOKEN || process.env.ADMIN_TOKEN.length < 12) {
-    return res.status(503).json({ error: 'Set ADMIN_TOKEN (at least 12 characters) in the Vercel project settings, then redeploy.' });
-  }
   if (!authorised(req)) return res.status(401).json({ error: 'Wrong admin password.' });
   const days = [7, 30, 90, 365].includes(Number(req.query?.days)) ? Number(req.query.days) : 30;
 
