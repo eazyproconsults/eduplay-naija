@@ -108,7 +108,7 @@ for (let g = 1; g <= 12; g++) {
 const root = new URL('..', import.meta.url).pathname;
 const sw = readFileSync(join(root, 'sw.js'), 'utf8');
 const walk = (d) => readdirSync(d).flatMap((f) => { const p = join(d, f); return statSync(p).isDirectory() ? walk(p) : [p]; });
-for (const f of [...walk(join(root, 'js')), ...walk(join(root, 'css')), ...walk(join(root, 'icons'))]) {
+for (const f of [...walk(join(root, 'js')), ...walk(join(root, 'css')), ...walk(join(root, 'icons')), ...walk(join(root, 'fonts')).filter((f) => f.endsWith('.woff2'))]) {
   const rel = './' + relative(root, f);
   if (!sw.includes(`'${rel}'`)) err('sw.js', `not cached for offline: ${rel}`);
 }

@@ -50,6 +50,18 @@ export function ensureSchema() {
       created_at timestamptz NOT NULL DEFAULT now(),
       updated_at timestamptz NOT NULL DEFAULT now()
     );
+    CREATE TABLE IF NOT EXISTS leaderboard (
+      id         uuid PRIMARY KEY,
+      nick       text NOT NULL,
+      avatar     text NOT NULL,
+      grade      smallint NOT NULL,
+      week       text NOT NULL,
+      week_xp    integer NOT NULL DEFAULT 0,
+      xp         integer NOT NULL DEFAULT 0,
+      updated_at timestamptz NOT NULL DEFAULT now()
+    );
+    CREATE INDEX IF NOT EXISTS leaderboard_week ON leaderboard (week, week_xp DESC);
+    CREATE INDEX IF NOT EXISTS leaderboard_xp ON leaderboard (xp DESC);
   `).catch((e) => { ready = null; throw e; });
   return ready;
 }

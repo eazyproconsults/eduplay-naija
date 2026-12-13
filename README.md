@@ -51,7 +51,20 @@ No account, no server and no data leaves the device: everything is saved in the 
 - For each child: time played, questions answered, accuracy, streak, stars, badges, progress by subject, **topics that need practice**, strong topics, exam results with WAEC grades, and recent activity.
 - Edit, reset or delete a player. Settings: sound on/off, and **free play** (unlock all map levels).
 
-## Curriculum notes
+## Design and leaderboard
+
+The look follows the **EduPlay Naija – Redesign** Figma file (tokens, components and the Home, Leaderboard, Subject path and Battle screens). Colours and radii live as CSS variables at the top of `css/style.css`; the Nunito font is bundled in `fonts/` (SIL Open Font License, see `fonts/OFL.txt`) so it works offline.
+
+Main screens have a bottom tab bar: Home, Ranks, Shop, Badges, Players. Home shows a "Continue learning" card for the next level of the last subject played, level/XP progress, the daily boss, your weekly rank and the subject grid.
+
+**Leaderboard** (`js/ranks.js`, `api/leaderboard.js`):
+- **Family** ranks the players on this phone and works offline.
+- **My class** and **All Nigeria** are online boards, ranked by XP **this week** (weeks start Monday, Nigerian time) or **all time**.
+- A child appears online only after tapping *Join the leaderboard*. Only one first name (letters only; rude words refused), the emoji character, the class and XP are stored, in the `leaderboard` table. Player ids are never sent back to other phones.
+- Parents can switch the online leaderboard off in Parents' corner; that removes every player on the phone from it. Deleting a player also removes them.
+- The last board seen is cached on the phone, so the screen still shows something offline.
+
+
 
 The content follows the subject names and themes of the **NERDC revised basic and senior secondary curriculum** that starts in the 2025/26 session. Examples are Social & Citizenship Studies, Nigerian History, Basic/Intermediate Science, Digital Technologies and Citizenship & Heritage Studies. It also keeps the topics that the BECE and WAEC/NECO syllabuses still examine.
 

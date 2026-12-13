@@ -3,6 +3,7 @@
 // anonymous usage numbers (see telemetry.js). Parents can switch either off.
 import { today, hash } from './util.js';
 import { track, randomId } from './telemetry.js';
+import { addWeekXp } from './ranks.js';
 
 const KEY = 'eduplay-naija.v1';
 
@@ -124,7 +125,7 @@ export function deleteProfile(id) {
 export function resetProfile(id) {
   const p = state.profiles.find((x) => x.id === id);
   if (!p) return;
-  Object.assign(p, { xp: 0, coins: 50, stars: {}, subj: {}, topics: {}, sessions: [], exams: [], badges: [], streak: { last: null, count: 0 }, daily: { date: null }, wrong: {}, seen: {}, timeMs: 0, owned: [p.avatar] });
+  Object.assign(p, { xp: 0, coins: 50, stars: {}, subj: {}, topics: {}, sessions: [], exams: [], badges: [], streak: { last: null, count: 0 }, daily: { date: null }, wrong: {}, seen: {}, timeMs: 0, week: null, owned: [p.avatar] });
   save();
 }
 
@@ -174,6 +175,9 @@ function foldIn(target, other) {
   for (const [k, v] of Object.entries(other.seen || {})) {
     if (v > ((target.seen ||= {})[k] || 0)) { target.seen[k] = v; changed = true; }
   }
+  // This week's XP: the later week wins, and within the same week the bigger total.
+  const ow = other.week; const tw = target.week;
+  if (ow && (!tw || ow.id > tw.id || (ow.id === tw.id && ow.xp > tw.xp))) { target.week = { ...ow }; changed = true; }
   for (const key of ['badges', 'owned']) {
     const add = (other[key] || []).filter((x) => !(target[key] || []).includes(x));
     if (add.length) { target[key] = [...(target[key] || []), ...add]; changed = true; }
@@ -295,6 +299,7 @@ export function recordGame(p, r) {
   out.xp = Math.round((r.correct * 10 + (out.stars * 15) + (r.won ? 20 : 0) + (r.boss && r.won ? 50 : 0)) * bonus);
   out.coins = Math.round((r.correct * 2 + Math.max(0, out.stars - out.prevStars) * 10 + (r.boss && r.won ? 40 : 0) + (r.daily ? 30 : 0)) * bonus);
   p.xp += out.xp;
+  addWeekXp(p, out.xp);
   p.coins += out.coins;
   out.levelUp = levelFromXp(p.xp) > lvlBefore;
 

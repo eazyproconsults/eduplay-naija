@@ -15,6 +15,7 @@ import lightning from './games/lightning.js';
 import exam, { examInfo } from './games/exam.js';
 import * as telemetry from './telemetry.js';
 import * as cloud from './cloud.js';
+import * as ranks from './ranks.js';
 
 const GAMES = { battle, balloon, lightning, memory, sort, words, exam };
 const app = document.getElementById('app');
@@ -56,11 +57,23 @@ function route() {
   if (r === 'topic') return topicScreen(p, a, b);
   if (r === 'play') return playScreen(p, a, b, c);
   if (r === 'shop') return shopScreen(p);
+  if (r === 'ranks') return ranksScreen(p);
   if (r === 'badges') return badgesScreen(p);
   return homeScreen(p);
 }
 
-function screen(...kids) { app.innerHTML = ''; app.append(...kids); }
+function screen(...kids) {
+  app.innerHTML = ''; app.append(...kids.filter(Boolean));
+  app.classList.toggle('has-tabs', !!app.querySelector(':scope > .tabbar'));
+}
+
+// Bottom navigation on the main screens.
+const TABS = [['home', '🏠', 'Home', '/home'], ['ranks', '🏆', 'Ranks', '/ranks'], ['shop', '🛍️', 'Shop', '/shop'], ['badges', '🏅', 'Badges', '/badges'], ['players', '👥', 'Players', '/']];
+function tabbar(active) {
+  return h('nav.tabbar', { 'aria-label': 'Main' }, TABS.map(([id, icon, label, path]) =>
+    h(`button.tab${id === active ? '.on' : ''}`, { onclick: () => go(path), 'aria-current': id === active ? 'page' : null },
+      h('span.ti', { 'aria-hidden': 'true' }, icon), h('span.tl', label))));
+}
 
 function topbar(title, back, extra = []) {
   return h('header.topbar',
@@ -81,7 +94,7 @@ function profilesScreen() {
       h('span.floaty', { style: { right: '15%', bottom: '10%', animationDelay: '-.5s' } }, '🌍'),
       h('div', { style: { fontSize: '54px' } }, '🎮'),
       h('h1', 'EduPlay Naija'),
-      h('p', 'Learn, play and win! Basic 1–6 · JSS 1–3 · SSS 1–3')),
+      h('p', 'Learn, play and win!', h('br'), 'Basic 1–6 · JSS 1–3 · SSS 1–3')),
     h('div.page',
       h('div.section-title', list.length ? "Who's playing?" : 'Welcome! Add your first player to begin.'),
       h('div.grid',
@@ -149,44 +162,172 @@ function subjectProgress(p, s) {
   return { got, max: ts.length * 3 };
 }
 
+/** Where the child should carry on: the next level of the subject they played last (or their first subject). */
+function continueTarget(p, subs) {
+  const lastId = (p.sessions.find((x) => subs.some((s) => s.id === x.subject)) || {}).subject;
+  const order = lastId ? [subjectById(lastId), ...subs.filter((s) => s.id !== lastId)] : subs;
+  for (const s of order) {
+    const ts = topicsFor(s, p.grade);
+    const i = ts.findIndex((t, k) => isUnlocked(p, s, ts, k) && store.getStars(p, store.starKey(s.id, t.id, p.grade)) < 3);
+    if (i >= 0) return { s, t: ts[i], stars: store.getStars(p, store.starKey(s.id, ts[i].id, p.grade)), fresh: !lastId };
+  }
+  return null;
+}
+
 function homeScreen(p) {
   const lvl = store.levelFromXp(p.xp);
   const lo = store.xpForLevel(lvl); const hi = store.xpForLevel(lvl + 1);
   const subs = SUBJECTS.filter((s) => subjectCovers(s, p.grade));
   const dailyDone = !!p.daily && p.daily.date === todayStr();
+  const next = continueTarget(p, subs);
+  const cls = classInfo(p.grade).label;
+  const board = p.lb && p.lb.on ? ranks.cached('week', p.grade) : null;
+  const myRank = board && board.me ? board.me.rank : null;
+  const hour = new Date().getHours();
+  const hello = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
 
   screen(
-    topbar('EduPlay Naija', null, [
-      h('span.chip', '🔥 ' + (p.streak.count || 0)), coinsChip(p),
-      h('button.icon-btn', { onclick: () => go('/'), 'aria-label': 'Switch player' }, '👥')]),
-    h('div.page',
+    h('div.page.home',
+      h('header.home-head',
+        h('button.home-av', { onclick: () => go('/shop'), 'aria-label': 'Change character' }, p.avatar),
+        h('div.home-hi', h('div.eyebrow', hello), h('h1', p.name)),
+        h('span.pill.fire', { title: 'Day streak' }, '🔥 ' + (p.streak.count || 0)),
+        h('span.pill.coin', { title: 'Coins' }, '🪙 ' + p.coins)),
       safetyBanner(p),
-      h('div.card.player-strip',
-        h('div.av', p.avatar),
-        h('div', { style: { flex: 1 } },
-          h('div', h('b', { style: { fontSize: '20px' } }, p.name), ' ', h('span.lvl', `Level ${lvl}`)),
-          h('div.xpbar', h('i', { style: { width: Math.round(((p.xp - lo) / (hi - lo)) * 100) + '%' } })),
-          h('div.muted', { style: { fontSize: '13px', marginTop: '4px' } }, `${p.xp - lo} / ${hi - lo} XP to level ${lvl + 1} · ⭐ ${store.totalStars(p)} stars`)),
-        h('button.btn.secondary.small', { onclick: () => changeClass(p) }, classInfo(p.grade).label + ' ▾')),
-      h('div', { style: { marginTop: '16px' } },
-        h(`button.daily${dailyDone ? '.done' : ''}`, { onclick: () => (dailyDone ? toast('Come back tomorrow for a new challenge!') : go('/play/battle/daily/all')) },
-          h('span.ico', dailyDone ? '✅' : '🎁'),
-          h('div', h('b', { style: { fontSize: '18px' } }, dailyDone ? 'Daily challenge complete!' : 'Daily Challenge'),
-            h('div', { style: { opacity: '.9', fontSize: '14px' } }, dailyDone ? 'Great job. A new one unlocks tomorrow.' : 'Beat the mixed-subject boss for +30 bonus coins')))),
-      h('div.section-title', `📚 Subjects for ${classInfo(p.grade).label}`),
-      h('div.grid', subs.map((s) => {
+      next ? h('button.hero-card', { onclick: () => go(`/topic/${next.s.id}/${next.t.id}`) },
+        h('div.eyebrow', next.fresh ? 'START LEARNING' : 'CONTINUE LEARNING'),
+        h('div.hero-title', next.t.title),
+        h('div.hero-sub', `${next.s.icon} ${next.s.name} · ${'⭐'.repeat(next.stars)}${'☆'.repeat(3 - next.stars)}`),
+        h('span.hero-btn', '▶  Play now'),
+        h('span.hero-deco', { 'aria-hidden': 'true' }, next.t.icon || next.s.icon)) : null,
+      h('div.card.xp-card',
+        h('div.xp-row', h('b', `Level ${lvl}`), h('span.muted', `${p.xp - lo} / ${hi - lo} XP`)),
+        h('div.xpbar', h('i', { style: { width: Math.round(((p.xp - lo) / (hi - lo)) * 100) + '%' } })),
+        h('div.xp-row.muted', { style: { fontSize: '13px', marginTop: '6px' } }, h('span', `⭐ ${store.totalStars(p)} stars · 🏅 ${p.badges.length} badges`), h('span', `${ranks.weekXp(p)} XP this week`))),
+      h('div.duo',
+        h(`button.duo-card.daily${dailyDone ? '.done' : ''}`, { onclick: () => (dailyDone ? toast('Come back tomorrow for a new challenge!') : go('/play/battle/daily/all')) },
+          h('span.ico', dailyDone ? '✅' : '🎁'), h('b', dailyDone ? 'Done for today' : 'Daily boss'), h('span', dailyDone ? 'New one tomorrow' : '+30 bonus coins')),
+        h('button.duo-card.rank', { onclick: () => go('/ranks') },
+          h('span.ico', '🏆'), h('b', myRank ? `#${myRank} this week` : 'Leaderboard'), h('span', myRank ? `in ${cls} · ${ranks.weekXp(p)} XP` : `See who leads ${cls}`))),
+      h('div.section-head', h('h2', 'Your subjects'), h('button.link', { onclick: () => changeClass(p) }, `${cls} ▾`)),
+      h('div.subj-grid', subs.map((s) => {
         const pr = subjectProgress(p, s);
-        return h('button.tile', { style: { background: s.color }, onclick: () => go('/subject/' + s.id) },
-          h('div.ico', s.icon),
-          h('div', h('div.name', s.name), h('div.sub', `⭐ ${pr.got}/${pr.max}`), h('div.bar', h('i', { style: { width: (pr.max ? (pr.got / pr.max) * 100 : 0) + '%' } }))));
+        return h('button.subj-card', { style: { '--c': s.color }, onclick: () => go('/subject/' + s.id) },
+          h('span.subj-ico', s.icon),
+          h('span.subj-name', s.name),
+          h('span.subj-meta', `${pr.got} / ${pr.max} ⭐`),
+          h('span.subj-bar', h('i', { style: { width: (pr.max ? (pr.got / pr.max) * 100 : 0) + '%' } })));
       })),
-      h('div.section-title', '🏆 More'),
-      h('div.grid',
-        h('button.tile', { style: { background: '#f6b400', color: '#3b2a00' }, onclick: () => go('/shop') }, h('div.ico', '🛍️'), h('div.name', 'Character shop'), h('div.sub', 'Spend your coins')),
-        h('button.tile', { style: { background: '#7c4dff' }, onclick: () => go('/badges') }, h('div.ico', '🏅'), h('div.name', 'My badges'), h('div.sub', `${p.badges.length}/${BADGES.length} earned`)),
-        h('button.tile', { style: { background: '#334155' }, onclick: () => go('/parent') }, h('div.ico', '👨‍👩‍👧'), h('div.name', 'Parents'), h('div.sub', 'Progress report'))),
-    ),
+      h('div.center', { style: { marginTop: '22px' } },
+        h('button.btn.secondary.small', { onclick: () => go('/parent') }, '👨‍👩‍👧 Parents’ corner'))),
+    tabbar('home'),
   );
+}
+
+// ---------------- leaderboard ----------------
+let rankView = { scope: 'class', period: 'week' };
+
+function ranksScreen(p) {
+  const st = store.getState();
+  const allowed = st.settings.leaderboard !== false;
+  const cls = classInfo(p.grade).label;
+  const anon = store.anonOf(p);
+  if (!allowed && rankView.scope !== 'family') rankView.scope = 'family';
+  const body = h('div.rank-body');
+
+  const seg = (items, cur, pick) => h('div.seg', { role: 'tablist' }, items.map(([id, label]) =>
+    h(`button${id === cur ? '.on' : ''}`, { role: 'tab', 'aria-selected': String(id === cur), onclick: () => pick(id) }, label)));
+
+  const podium = (rows) => {
+    const [a, b, c] = rows;
+    const spot = (r, place) => (r ? h(`div.pod.p${place}${r.me ? '.me' : ''}`,
+      h('div.pod-av', r.avatar), h('div.pod-name', r.nick), h('div.pod-xp', `${r.xp.toLocaleString('en-NG')} XP`),
+      h('div.pod-block', h('span', r.rank))) : h('div.pod.empty'));
+    return h('div.podium', spot(b, 2), spot(a, 1), spot(c, 3));
+  };
+  const rowEl = (r) => h(`div.lb-row${r.me ? '.me' : ''}`,
+    h('span.lb-rank', r.rank), h('span.lb-av', r.avatar),
+    h('span.lb-who', h('b', r.nick + (r.me ? ' (you)' : '')), h('small', classInfo(r.grade).label)),
+    h('span.lb-xp', `${r.xp.toLocaleString('en-NG')} XP`));
+  const showBoard = (rows, me) => {
+    if (!rows.length) return [h('div.card.center.empty-state', h('div', { style: { fontSize: '44px' } }, '🌱'), h('b', 'No scores yet'), h('p.muted', rankView.period === 'week' ? 'Be the first on the board this week: play any game to earn XP.' : 'Play any game to earn XP and get on the board.'))];
+    const out = [podium(rows.slice(0, 3)), h('div.lb-list', rows.slice(3).map(rowEl))];
+    if (me && !rows.some((r) => r.me)) out.push(h('div.lb-list.mine', rowEl({ rank: me.rank, avatar: p.avatar, nick: p.lb.nick, grade: p.grade, xp: me.xp, me: true })));
+    return out;
+  };
+
+  const joinCard = () => {
+    const input = h('input', { value: (p.lb && p.lb.nick) || p.name.split(/\s+/)[0], maxLength: 14, 'aria-label': 'Name on the leaderboard' });
+    const msg = h('p.muted', { style: { fontSize: '13px', margin: '8px 0 0' } }, 'Only this first name, your character and your class are shown. A parent can remove you any time.');
+    const btn = h('button.btn.block', {
+      onclick: async () => {
+        btn.disabled = true; msg.textContent = 'Joining…';
+        p.lb = { on: true, nick: input.value.trim() };
+        try {
+          const nick = await ranks.publish(p, anon);
+          store.updateProfile(p.id, { lb: { on: true, nick } }); sfx.coin(); confetti(80); toast(`Welcome to the leaderboard, ${nick}!`); draw();
+        } catch (e) { p.lb = { on: false, nick: input.value.trim() }; store.save(); msg.textContent = '⚠️ ' + e.message; btn.disabled = false; }
+      },
+    }, '🏆 Join the leaderboard');
+    return h('div.card.join-card', h('div.join-top', h('span', { style: { fontSize: '40px' } }, p.avatar), h('div', h('b', 'Compete with pupils across Nigeria'), h('div.muted', `Earn XP to climb the ${cls} board. It resets every Monday.`))),
+      h('label', 'Your name on the board'), input, h('div', { style: { marginTop: '12px' } }, btn), msg);
+  };
+
+  const draw = async () => {
+    const { scope, period } = rankView;
+    body.replaceChildren(
+      seg(allowed ? [['class', 'My class'], ['all', 'All Nigeria'], ['family', 'Family']] : [['family', 'Family']], scope, (v) => { rankView.scope = v; draw(); }),
+      seg([['week', 'This week'], ['all', 'All time']], period, (v) => { rankView.period = v; draw(); }),
+    );
+    body.lastChild.classList.add('small');
+    if (scope === 'family') {
+      const list = store.profiles().map((c) => ({ c, xp: period === 'week' ? ranks.weekXp(c) : c.xp })).sort((x, y) => y.xp - x.xp);
+      const rows = list.map(({ c, xp }, i) => ({ rank: i && xp === list[i - 1].xp ? null : i + 1, avatar: c.avatar, nick: c.name, grade: c.grade, xp, me: c.id === p.id }));
+      rows.forEach((r, i) => { if (r.rank === null) r.rank = rows[i - 1].rank; });
+      body.append(...(rows.length < 2 ? [h('div.card.center', h('div', { style: { fontSize: '40px' } }, '👨‍👩‍👧'), h('p.muted', 'Add brothers, sisters or friends on this phone to compete as a family.'))] : showBoard(rows.filter((r) => r.xp > 0))));
+      if (!allowed) body.append(h('p.muted.center.fine', 'The online leaderboard is switched off in Parents’ corner.'));
+      return;
+    }
+    if (!p.lb || !p.lb.on) { body.append(joinCard()); return; }
+    const grade = scope === 'class' ? p.grade : null;
+    const old = ranks.cached(period, grade);
+    const slot = h('div');
+    body.append(slot);
+    const paint = (d, note) => slot.replaceChildren(
+      ...showBoard(d.rows, d.me),
+      !d.me && d.rows.length ? h('div.card.center.join-card', { style: { marginTop: '12px' } }, h('b', `${p.avatar} You are on the board, ${p.lb.nick}!`), h('p.muted', { style: { margin: '4px 0 0' } }, period === 'week' ? 'Earn XP in any game this week to get your rank.' : 'Earn XP in any game to get your rank.')) : null,
+      note ? h('p.muted.center.fine', note) : null);
+    if (old) paint(old, 'Updating…'); else slot.replaceChildren(h('div.card.center.muted', 'Loading the leaderboard…'));
+    try {
+      await ranks.publish(p, anon).catch(() => {});
+      const d = await ranks.board(period, grade, anon);
+      if (!slot.isConnected) return;
+      paint(d, `${d.total.toLocaleString('en-NG')} player${d.total === 1 ? '' : 's'} on this board${period === 'week' ? ' · resets Monday' : ''}`);
+    } catch (e) {
+      if (!slot.isConnected) return;
+      if (old) paint(old, `Offline: showing the board from ${new Date(old.at).toLocaleString('en-NG', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}`);
+      else slot.replaceChildren(h('div.card.center', h('div', { style: { fontSize: '40px' } }, '📡'), h('p.muted', 'Connect to the internet to see the leaderboard. Family ranks work offline.')));
+    }
+  };
+  draw();
+  screen(
+    h('div.page',
+      h('header.home-head', h('div.home-hi', h('div.eyebrow', `Week of ${ranks.weekLabel()} · resets Monday`), h('h1', 'Leaderboard'))),
+      body,
+      p.lb && p.lb.on && allowed ? h('p.center.fine', h('button.link', {
+        onclick: async () => {
+          if (!(await confirmBox('Leave the leaderboard?', 'Your name and XP are removed from the online board. Your progress is kept.', 'Leave', true))) return;
+          try { await ranks.leave(anon); store.updateProfile(p.id, { lb: { on: false, nick: p.lb.nick } }); toast('You left the leaderboard'); route(); } catch (e) { toast('⚠️ ' + e.message); }
+        },
+      }, 'Leave the leaderboard')) : null),
+    tabbar('ranks'),
+  );
+}
+
+/** After a game: send the new XP to the online board (quietly; it is sent again next time if offline). */
+function syncRank(p) {
+  if (store.getState().settings.leaderboard === false || !p.lb || !p.lb.on) return;
+  ranks.publish(p, store.anonOf(p)).then(() => ranks.board('week', p.grade, store.anonOf(p))).catch(() => {});
 }
 
 function todayStr() {
@@ -225,7 +366,7 @@ function subjectScreen(p, sid) {
   const info = examInfo(p.grade);
   const hasQ = ts.some(hasQuestions);
 
-  const map = h('div.map');
+  const map = h('div.map', { style: { '--c': s.color } });
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   svg.setAttribute('class', 'path');
   map.append(svg);
@@ -233,11 +374,11 @@ function subjectScreen(p, sid) {
     const open = isUnlocked(p, s, ts, i);
     const st = store.getStars(p, store.starKey(s.id, t.id, p.grade));
     const x = Math.round(Math.sin(i * 1.3) * 32);
-    map.append(h(`div.map-node${open ? '' : '.locked'}${i === currentIdx ? '.current' : ''}`, { style: { transform: `translateX(${x}%)` } },
+    map.append(h(`div.map-node${open ? '' : '.locked'}${i === currentIdx ? '.current' : ''}${st ? '.done' : ''}`, { style: { transform: `translateX(${x}%)` } },
       h('button.orb', {
         style: { background: s.color }, 'aria-label': t.title,
         onclick: () => (open ? go(`/topic/${s.id}/${t.id}`) : toast('🔒 Earn a star on the level before this one to unlock it')),
-      }, open ? (t.icon || i + 1) : '🔒'),
+      }, !open ? '🔒' : i === currentIdx ? '▶' : (t.icon || i + 1)),
       h('div.lbl', t.title), h('div.stars', '⭐'.repeat(st) + '☆'.repeat(3 - st))));
     if (i % 2 === 0) map.append(h('span.map-deco', { style: { top: `${40 + i * 150}px`, [i % 4 === 0 ? 'right' : 'left']: '6%' } }, DECOS[i % DECOS.length]));
   });
@@ -381,6 +522,7 @@ function playScreen(p, gid, sid, tid) {
         perTopic: daily ? {} : res.perTopic, won: res.won, boss, daily, exam: res.exam, starKey,
         level: game.kind === 'questions' || game.kind === 'exam' ? L.id : null,
       });
+      syncRank(p);
       const next = !daily && !boss && tid !== 'all' ? nextStep(p, s, topic, res, rewards) : null;
       resultScreen(p, { game, s, res, rewards, back, again: location.hash, title, daily, next });
     },
@@ -473,7 +615,7 @@ function resultScreen(p, { game, s, res, rewards, back, again, title, daily, nex
 // ---------------- shop & badges ----------------
 function shopScreen(p) {
   screen(
-    topbar('🛍️ Character shop', '/home', [coinsChip(p)]),
+    topbar('🛍️ Character shop', null, [coinsChip(p)]),
     h('div.page',
       h('p.muted', 'Earn coins by playing. Buy a new character and wear it in battles!'),
       h('div.grid', AVATARS.map((x) => {
@@ -491,14 +633,16 @@ function shopScreen(p) {
                 },
               }, `🪙 ${x.price}`));
       }))),
+    tabbar('shop'),
   );
 }
 
 function badgesScreen(p) {
   screen(
-    topbar('🏅 My badges', '/home'),
+    topbar('🏅 My badges', null, [h('span.chip', `${p.badges.length}/${BADGES.length}`)]),
     h('div.page', h('div.grid.wide', BADGES.map((b) => h(`div.badge${p.badges.includes(b.id) ? '' : '.off'}`, { style: { padding: '14px' } },
       h('span', { style: { fontSize: '36px' } }, b.icon), h('div', h('b', b.name), h('div.muted', { style: { fontWeight: 600 } }, b.desc)))))),
+    tabbar('badges'),
   );
 }
 
@@ -602,6 +746,14 @@ function parentScreen() {
       h('div.card',
         toggleRow('Sound effects', st.settings.sound, (v) => { store.setSetting('sound', v); setSound(v); }),
         toggleRow('Unlock all levels (free play, no need to earn stars first)', !!st.settings.freePlay, (v) => store.setSetting('freePlay', v)),
+        toggleRow('Let children join the online leaderboard (first name, character, class and XP only)', st.settings.leaderboard !== false, async (v) => {
+          store.setSetting('leaderboard', v);
+          if (v) return;
+          for (const c of store.profiles()) {
+            if (c.lb && c.lb.on) { c.lb = { ...c.lb, on: false }; ranks.leave(store.anonOf(c)).catch(() => {}); }
+          }
+          store.save(); toast('Removed from the online leaderboard');
+        }),
         toggleRow('Share anonymous usage numbers (no names, no answers) to help us improve EduPlay Naija', st.settings.analytics !== false, (v) => { store.setSetting('analytics', v); if (!v) telemetry.clearQueue(); }),
         h('div.row', { style: { marginTop: '12px' } },
           h('button.btn.secondary.small', { onclick: () => { parentUnlocked = false; store.setPin(null); go('/parent'); } }, 'Change PIN'))),
@@ -683,7 +835,7 @@ function childReport(c, redraw) {
         h('td', subjName(x.subject)), h('td', x.game), h('td', x.topic), h('td', `${x.correct}/${x.total}`), h('td', fmtTime(x.ms || 0))))) : h('p.muted', 'No activity yet.')),
     h('div.row', { style: { marginTop: '16px' } },
       h('button.btn.secondary.small', { onclick: async () => { if (await confirmBox('Reset progress?', `All of ${c.name}'s stars, coins and history will be cleared.`, 'Reset', true)) { store.resetProfile(c.id); redraw(); } } }, '↺ Reset progress'),
-      h('button.btn.red.small', { onclick: async () => { if (await confirmBox('Delete player?', `${c.name} and all their progress will be removed from this device.`, 'Delete', true)) { store.deleteProfile(c.id); parentScreen(); } } }, '🗑 Delete player')),
+      h('button.btn.red.small', { onclick: async () => { if (await confirmBox('Delete player?', `${c.name} and all their progress will be removed from this device.`, 'Delete', true)) { if (c.lb && c.lb.on) ranks.leave(store.anonOf(c)).catch(() => {}); store.deleteProfile(c.id); parentScreen(); } } }, '🗑 Delete player')),
   );
 }
 
