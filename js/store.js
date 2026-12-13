@@ -1,5 +1,6 @@
-// Saves profiles and progress in the browser (localStorage). Progress never leaves the device;
-// only anonymous usage numbers are sent (see telemetry.js), and parents can switch that off.
+// Saves profiles and progress in the browser (localStorage). Progress only leaves the device as an
+// encrypted cloud backup (see cloud.js) that only the family's recovery code can unlock, and as
+// anonymous usage numbers (see telemetry.js). Parents can switch either off.
 import { today, hash } from './util.js';
 import { track, randomId } from './telemetry.js';
 
@@ -50,9 +51,14 @@ export const BADGES = [
 ];
 
 let state = load();
+const listeners = [];
+// A fingerprint of each player's data, so save() can tell which players changed and stamp them.
+const fingerprints = new Map();
+const fp = (p) => { const { updated, ...rest } = p; return hash(JSON.stringify(rest)); };
+for (const p of state.profiles) fingerprints.set(p.id, fp(p));
 
 function blank() {
-  return { version: 1, parentPin: null, settings: { sound: true }, profiles: [], activeId: null };
+  return { version: 1, parentPin: null, settings: { sound: true }, profiles: [], activeId: null, deleted: {}, prefsUpdated: 0 };
 }
 
 function load() {
@@ -67,8 +73,17 @@ function load() {
 }
 
 export function save() {
+  const now = Date.now();
+  for (const p of state.profiles) {
+    const f = fp(p);
+    if (fingerprints.get(p.id) !== f) { fingerprints.set(p.id, f); p.updated = now; }
+  }
   try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* storage full or blocked */ }
+  for (const fn of listeners) { try { fn(); } catch { /* ignore */ } }
 }
+
+/** Call fn after every save (used by the cloud backup to know there is something new). */
+export function onSave(fn) { listeners.push(fn); }
 
 export const getState = () => state;
 export const profiles = () => state.profiles;
@@ -101,6 +116,7 @@ export function updateProfile(id, changes) {
 
 export function deleteProfile(id) {
   state.profiles = state.profiles.filter((p) => p.id !== id);
+  (state.deleted ||= {})[id] = Date.now(); // so the deletion also reaches other phones through the cloud
   if (state.activeId === id) state.activeId = null;
   save();
 }
@@ -118,8 +134,88 @@ export function anonOf(p) {
   return p.anonId;
 }
 
-export function setPin(pin) { state.parentPin = pin; save(); }
-export function setSetting(k, v) { state.settings[k] = v; save(); }
+export function setPin(pin) { state.parentPin = pin; state.prefsUpdated = Date.now(); save(); }
+export function setSetting(k, v) { state.settings[k] = v; state.prefsUpdated = Date.now(); save(); }
+
+// ---------- cloud backup: export and merge ----------
+/** Everything worth backing up, as one plain object. */
+export function exportDoc() {
+  return {
+    v: 1, profiles: state.profiles, deleted: state.deleted || {},
+    parentPin: state.parentPin, settings: state.settings, prefsUpdated: state.prefsUpdated || 0,
+  };
+}
+
+/**
+ * Merge a backup into this device. For each player the newer copy wins; players deleted on either side
+ * after their last change are removed; the newer PIN and settings win. Existing player objects are
+ * updated in place, so screens holding them keep working. Returns true if anything changed here.
+ */
+/**
+ * Copy into `target` what `other` has and target lacks: game history, exam results, best stars,
+ * badges and characters. XP and coins stay as in target (the newer copy). Returns true if target changed.
+ */
+function foldIn(target, other) {
+  let changed = false;
+  const union = (key, idOf, max) => {
+    const have = new Set((target[key] || []).map(idOf));
+    const extra = (other[key] || []).filter((x) => !have.has(idOf(x)));
+    if (extra.length) {
+      target[key] = [...(target[key] || []), ...structuredClone(extra)].sort((a, b) => b.t - a.t).slice(0, max);
+      changed = true;
+    }
+  };
+  union('sessions', (x) => `${x.t}|${x.topic}|${x.game}`, 200);
+  union('exams', (x) => `${x.t}|${x.subject}`, 50);
+  for (const [k, v] of Object.entries(other.stars || {})) {
+    if (v > ((target.stars ||= {})[k] || 0)) { target.stars[k] = v; changed = true; }
+  }
+  for (const key of ['badges', 'owned']) {
+    const add = (other[key] || []).filter((x) => !(target[key] || []).includes(x));
+    if (add.length) { target[key] = [...(target[key] || []), ...add]; changed = true; }
+  }
+  return changed;
+}
+
+export function applyDoc(doc) {
+  if (!doc || doc.v !== 1 || !Array.isArray(doc.profiles)) return false;
+  let changed = false;
+  const deleted = { ...(state.deleted || {}) };
+  for (const [id, t] of Object.entries(doc.deleted || {})) if (!(deleted[id] >= t)) deleted[id] = t;
+  if (JSON.stringify(deleted) !== JSON.stringify(state.deleted || {})) changed = true;
+  state.deleted = deleted;
+
+  for (const rp of doc.profiles) {
+    if (!rp || typeof rp.id !== 'string') continue;
+    const lp = state.profiles.find((x) => x.id === rp.id);
+    if (!lp) { state.profiles.push(structuredClone(rp)); changed = true; continue; }
+    if ((rp.updated || 0) > (lp.updated || 0)) {
+      const mine = structuredClone(lp);
+      for (const k of Object.keys(lp)) if (!(k in rp)) delete lp[k];
+      Object.assign(lp, structuredClone(rp));
+      foldIn(lp, mine); // keep games this phone played that the other copy has not seen
+      changed = true;
+    } else if (foldIn(lp, rp)) {
+      changed = true; // this copy is newer, but the other phone played games this one has not seen
+    }
+  }
+  const before = state.profiles.length;
+  state.profiles = state.profiles.filter((p) => !(deleted[p.id] >= (p.updated || 0)));
+  if (state.profiles.length !== before) changed = true;
+  if (!state.profiles.some((p) => p.id === state.activeId)) state.activeId = null;
+
+  if ((doc.prefsUpdated || 0) > (state.prefsUpdated || 0)) {
+    state.parentPin = doc.parentPin ?? null;
+    state.settings = { ...blank().settings, ...(doc.settings || {}) };
+    state.prefsUpdated = doc.prefsUpdated;
+    changed = true;
+  }
+  if (changed) {
+    for (const p of state.profiles) fingerprints.set(p.id, fp(p)); // merged data keeps its own timestamps
+    save();
+  }
+  return changed;
+}
 
 // ---------- levels ----------
 export const levelFromXp = (xp) => Math.floor(Math.sqrt(xp / 60)) + 1;

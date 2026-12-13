@@ -18,7 +18,7 @@ export function db() {
   return pool;
 }
 
-// Creates the table the first time, so there is no separate setup step.
+// Creates the tables the first time, so there is no separate setup step.
 export function ensureSchema() {
   ready ||= db().query(`
     CREATE TABLE IF NOT EXISTS events (
@@ -42,6 +42,14 @@ export function ensureSchema() {
     );
     CREATE INDEX IF NOT EXISTS events_client_at ON events (client_at);
     CREATE INDEX IF NOT EXISTS events_type ON events (type, client_at);
+    CREATE TABLE IF NOT EXISTS saves (
+      id         text PRIMARY KEY,
+      auth_hash  text NOT NULL,
+      blob       text NOT NULL,
+      version    integer NOT NULL DEFAULT 1,
+      created_at timestamptz NOT NULL DEFAULT now(),
+      updated_at timestamptz NOT NULL DEFAULT now()
+    );
   `).catch((e) => { ready = null; throw e; });
   return ready;
 }

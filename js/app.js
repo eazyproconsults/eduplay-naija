@@ -14,6 +14,7 @@ import words from './games/words.js';
 import lightning from './games/lightning.js';
 import exam, { examInfo } from './games/exam.js';
 import * as telemetry from './telemetry.js';
+import * as cloud from './cloud.js';
 
 const GAMES = { battle, balloon, lightning, memory, sort, words, exam };
 const app = document.getElementById('app');
@@ -22,6 +23,13 @@ const runCleanups = () => { cleanups.forEach((f) => { try { f(); } catch { /* ig
 
 setSound(store.getState().settings.sound);
 telemetry.init(() => store.getState().settings.analytics !== false);
+// Cloud save never runs in the middle of a game; when another phone's progress arrives, redraw the screen.
+const playing = () => location.hash.startsWith('#/play');
+cloud.init({ isPaused: playing });
+cloud.onStatus((st, dataChanged) => { if (dataChanged && !playing() && !document.querySelector('.modal-bg')) route(); });
+if (store.profiles().length) cloud.protectStorage();
+const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const installed = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 {
   const p = store.active();
   telemetry.track('app_open', {
@@ -82,7 +90,9 @@ function profilesScreen() {
         h('button.profile-card', { onclick: () => profileForm() }, h('span.av', '➕'), h('div.nm', 'Add player'), h('div.cl', 'For each child'))),
       h('div.center', { style: { marginTop: '28px' } },
         h('button.btn.secondary', { onclick: () => go('/parent') }, '👨‍👩‍👧 Parents’ corner')),
-      h('p.center.muted', { style: { fontSize: '13px', marginTop: '20px' } }, 'Works offline. Progress is saved on this device only.')),
+      h('div.center', { style: { marginTop: '12px' } },
+        h('button.btn.secondary.small', { onclick: () => restoreDialog() }, '🔑 Have a recovery code? Get your progress back')),
+      h('p.center.muted', { style: { fontSize: '13px', marginTop: '20px' } }, 'Works offline. Progress is saved on this phone and backed up online, locked with your family’s recovery code.')),
   );
 }
 
@@ -123,7 +133,7 @@ function profileForm(existing) {
           const nm = name.value.trim();
           if (!nm) { name.focus(); toast('Please type a name'); return; }
           if (existing) store.updateProfile(existing.id, { name: nm, avatar, grade });
-          else store.createProfile({ name: nm, avatar, grade });
+          else { store.createProfile({ name: nm, avatar, grade }); cloud.protectStorage(); }
           m.close();
           existing ? route() : go('/home');
         },
@@ -150,6 +160,7 @@ function homeScreen(p) {
       h('span.chip', '🔥 ' + (p.streak.count || 0)), coinsChip(p),
       h('button.icon-btn', { onclick: () => go('/'), 'aria-label': 'Switch player' }, '👥')]),
     h('div.page',
+      safetyBanner(p),
       h('div.card.player-strip',
         h('div.av', p.avatar),
         h('div', { style: { flex: 1 } },
@@ -436,6 +447,80 @@ function badgesScreen(p) {
 // ---------------- parents ----------------
 let parentUnlocked = false;
 
+// Reminders that keep progress safe: add to the home screen on iPhone, and note the recovery code.
+function safetyBanner(p) {
+  const st = cloud.status(); const dismissed = (k) => localStorage.getItem('eduplay-naija.hide.' + k);
+  const hide = (k, el) => { localStorage.setItem('eduplay-naija.hide.' + k, '1'); el.remove(); };
+  const banner = (k, icon, text, action) => {
+    const el = h('div.card.safety', h('span.ico', icon), h('div', { style: { flex: 1 } }, text, action || null),
+      h('button.icon-btn', { onclick: () => hide(k, el), 'aria-label': 'Hide' }, '✕'));
+    return el;
+  };
+  if (isIOS && !installed() && !dismissed('ios')) {
+    return banner('ios', '📲', 'On iPhone, tap Share then “Add to Home Screen”. The phone then keeps your progress safe.');
+  }
+  if (st.on && st.code && !st.seen && p.sessions.length >= 1 && !dismissed('code')) {
+    return banner('code', '🔐', 'Keep your progress safe! Ask a parent to write down your recovery code. ',
+      h('button.btn.small', { onclick: () => go('/parent') }, 'Parents’ corner'));
+  }
+  return null;
+}
+
+function restoreDialog() {
+  const input = h('input.code-input', { placeholder: 'e.g. 7KQ2-M9XD-4TPA-HW3E', autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false', 'aria-label': 'Recovery code' });
+  const msg = h('p.muted', { role: 'status' }, 'Type the 16-letter recovery code from the Parents’ corner of your other phone. Players from that code are added to this phone.');
+  const btn = h('button.btn.small', {
+    onclick: async () => {
+      btn.disabled = true; msg.textContent = 'Getting your progress…';
+      try {
+        const r = await cloud.restore(input.value);
+        m.close(); confetti(); toast(`Welcome back! ${r.players} player${r.players === 1 ? '' : 's'} restored.`, 3500);
+        go('/');
+      } catch (e) { msg.textContent = '⚠️ ' + e.message; btn.disabled = false; }
+    },
+  }, 'Restore');
+  const m = modal([h('h2', '🔑 Restore progress'), msg, input,
+    h('div.row', { style: { justifyContent: 'flex-end', marginTop: '16px' } }, h('button.btn.secondary.small', { onclick: () => m.close() }, 'Cancel'), btn)]);
+  input.focus();
+}
+
+function cloudCard() {
+  const card = h('div.card');
+  const draw = (st = cloud.status()) => {
+    if (!card.isConnected && card.childElementCount) return;
+    const when = st.lastSync ? new Date(st.lastSync).toLocaleString('en-NG', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : null;
+    const line = !st.on ? 'Cloud save is off. Progress is only on this phone.'
+      : st.error ? `⚠️ Last try failed: ${st.error}`
+        : navigator.onLine === false ? `Offline. It will back up when there is internet${when ? ` (last backup ${when})` : ''}.`
+          : st.pending ? 'Backing up…' : when ? `✅ Backed up ${when}` : 'Waiting to back up…';
+    card.replaceChildren(...[
+      toggleRow('Back up progress online (locked with your recovery code)', st.on, (v) => { cloud.setOn(v); draw(); }),
+      st.on && st.code ? [
+        h('p', { style: { margin: '10px 0 4px' } }, 'Your family’s recovery code:'),
+        h('div.code-box', cloud.prettyCode(st.code)),
+        h('p.muted', { style: { fontSize: '13px' } }, 'Write it down and keep it safe. On a new phone, choose “Get your progress back” and type this code to bring every player back. Anyone with this code can see your children’s progress, so keep it private. We cannot recover a lost code.'),
+        h('div.row', { style: { gap: '8px', flexWrap: 'wrap' } },
+          h('button.btn.secondary.small', { onclick: async () => { try { await navigator.clipboard.writeText(cloud.prettyCode(st.code)); toast('Code copied'); } catch { toast('Copy failed: please write it down'); } } }, '📋 Copy code'),
+          h('button.btn.secondary.small', { onclick: async () => { await cloud.sync(); draw(); toast('Up to date'); } }, '🔄 Back up now')),
+      ] : null,
+      h('p.muted', { style: { fontSize: '13px', marginTop: '10px' } }, line),
+      h('div.row', { style: { gap: '8px', flexWrap: 'wrap', marginTop: '6px' } },
+        h('button.btn.secondary.small', { onclick: () => restoreDialog() }, '🔑 Use a code from another phone'),
+        st.on && st.code ? h('button.btn.red.small', {
+          onclick: async () => {
+            if (!(await confirmBox('Delete the online backup?', 'The copy on our server is deleted and cloud save is switched off. Progress on this phone is kept.', 'Delete backup', true))) return;
+            try { await cloud.deleteBackup(); toast('Online backup deleted'); } catch (e) { toast('⚠️ ' + e.message, 3500); }
+            draw();
+          },
+        }, '🗑 Delete online backup') : null),
+    ].flat().filter(Boolean));
+    if (st.on && st.code) cloud.markSeen();
+  };
+  draw();
+  cleanups.push(cloud.onStatus((st) => { if (card.isConnected) draw(st); }));
+  return card;
+}
+
 function parentScreen() {
   const st = store.getState();
   const back = store.active() ? '/home' : '/';
@@ -453,6 +538,8 @@ function parentScreen() {
   screen(
     topbar('👨‍👩‍👧 Parents’ corner', back, [h('button.icon-btn', { onclick: () => { parentUnlocked = false; go(back); }, 'aria-label': 'Lock' }, '🔒')]),
     h('div.page', body,
+      h('div.section-title', '☁️ Cloud save'),
+      cloudCard(),
       h('div.section-title', '⚙️ Settings'),
       h('div.card',
         toggleRow('Sound effects', st.settings.sound, (v) => { store.setSetting('sound', v); setSound(v); }),
@@ -460,13 +547,13 @@ function parentScreen() {
         toggleRow('Share anonymous usage numbers (no names, no answers) to help us improve EduPlay Naija', st.settings.analytics !== false, (v) => { store.setSetting('analytics', v); if (!v) telemetry.clearQueue(); }),
         h('div.row', { style: { marginTop: '12px' } },
           h('button.btn.secondary.small', { onclick: () => { parentUnlocked = false; store.setPin(null); go('/parent'); } }, 'Change PIN'))),
-      h('p.muted', { style: { fontSize: '13px' } }, 'All progress is stored only on this device, in this browser. Clearing the browser data removes it. If sharing is on, only anonymous counts are sent: class, subject, game and score, never names.')),
+      h('p.muted', { style: { fontSize: '13px' } }, 'Progress is stored on this phone. With cloud save on, an encrypted copy is kept online: it can only be opened with your recovery code, so we cannot read it. If sharing is on, anonymous counts are also sent (class, subject, game and score, never names).')),
   );
 }
 
 function toggleRow(label, on, onChange) {
-  const cb = h('input', { type: 'checkbox', checked: on, style: { width: '24px', height: '24px' }, onchange: () => onChange(cb.checked) });
-  return h('label.row', { style: { fontWeight: 700, margin: '8px 0', cursor: 'pointer' } }, cb, h('span', label));
+  const cb = h('input', { type: 'checkbox', checked: on, style: { width: '24px', height: '24px', flex: '0 0 auto', margin: '0' }, onchange: () => onChange(cb.checked) });
+  return h('label.row', { style: { fontWeight: 700, margin: '10px 0', cursor: 'pointer', flexWrap: 'nowrap', alignItems: 'flex-start', gap: '12px' } }, cb, h('span', { style: { flex: '1 1 auto' } }, label));
 }
 
 function pinScreen(back, creating) {

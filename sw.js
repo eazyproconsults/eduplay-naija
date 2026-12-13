@@ -1,6 +1,6 @@
 // Service worker: stores every file of the app so it works with no internet connection.
 // tools/validate.mjs checks that ASSETS lists every file the app needs.
-const VERSION = 'eduplay-v4';
+const VERSION = 'eduplay-v5';
 const ASSETS = [
   './',
   './index.html',
@@ -15,6 +15,7 @@ const ASSETS = [
   './js/fx.js',
   './js/store.js',
   './js/telemetry.js',
+  './js/cloud.js',
   './js/engine.js',
   './js/games/common.js',
   './js/games/battle.js',

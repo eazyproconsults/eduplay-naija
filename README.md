@@ -111,6 +111,19 @@ js/content/*.js                            the curriculum, one file per subject
 tools/validate.mjs                         content checker
 ```
 
+## Keeping progress safe
+
+**On the phone.** Progress is saved after every game in the browser's storage. The app asks the browser to keep that storage permanently (`navigator.storage.persist()`), so it is not cleared when space runs low. On iPhone, Safari can delete website data that has not been used for about a week unless the site is added to the Home Screen, so iPhone users see a one-time reminder to do that.
+
+**Cloud save.** Each family gets a 16-character recovery code (like `7KQ2-M9XD-4TPA-HW3E`), made on the phone and shown only in the PIN-protected Parents' corner. A copy of all players is encrypted on the phone with a key made from that code (AES-GCM) and uploaded to `/api/save` whenever there is internet. On a new phone, **Get your progress back** on the start screen (or **Use a code from another phone** in the Parents' corner) downloads and unlocks it.
+
+- **Private by design:** the server stores only encrypted data and a hash of a password derived from the code. It cannot read names or progress, and neither can anyone with database access. The flip side: if the family loses the code, nobody can recover the backup.
+- **Several phones:** phones using the same code are merged on every sync. Game history, exam results, stars, badges and characters from every phone are combined; XP and coins come from the most recent copy. A player deleted on one phone is removed on the others.
+- **Offline:** changes wait on the phone and are uploaded when it reconnects. Syncing never happens in the middle of a game.
+- **Control:** parents can switch cloud save off or delete the online copy in the Parents' corner. It is on by default.
+
+It uses the same database as the usage dashboard (the `saves` table is created automatically), so the database setup below is all that is needed.
+
 ## Usage numbers
 
 There are two layers. Both are anonymous: no names, no answers, no free text ever leave the device.
@@ -127,7 +140,7 @@ The app records a few events: app opened, player created, class changed, and gam
 
 **Setup (once, about 10 minutes):**
 
-1. **Add a database.** In the Vercel dashboard open the project, go to **Storage**, and create a Postgres database (Neon is the usual choice; the free plan is enough to start). Connect it to this project. Vercel then adds a `DATABASE_URL` (or `POSTGRES_URL`) environment variable by itself. Any Postgres works, for example Supabase: just set `DATABASE_URL` to its connection string.
+1. **Add a database** (needed for cloud save and the dashboard). In the Vercel dashboard open the project, go to **Storage**, and create a Postgres database (Neon is the usual choice; the free plan is enough to start). Connect it to this project. Vercel then adds a `DATABASE_URL` (or `POSTGRES_URL`) environment variable by itself. Any Postgres works, for example Supabase: just set `DATABASE_URL` to its connection string.
 2. **Set the admin password.** In **Settings → Environment Variables**, add `ADMIN_TOKEN` with a long random password (at least 12 characters). Keep it private: anyone with it can see the dashboard.
 3. **Redeploy** (Deployments → ⋯ → Redeploy), so the new variables are picked up.
 4. Open `https://<your-site>/admin.html` and sign in with the password.
